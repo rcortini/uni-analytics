@@ -35,6 +35,19 @@ now meters usage with API keys:
 See the [authentication docs](https://help.openalex.org/api/authentication/) for
 current limits.
 
+### Troubleshooting
+
+If a page says it cannot get data from OpenAlex, it now says why. Run
+
+```bash
+python openalex.py
+```
+
+for a one-request check. The usual causes are a Python that cannot verify HTTPS
+certificates (on macOS with Python from python.org, run *Install
+Certificates.command*; behind a company proxy set `REQUESTS_CA_BUNDLE`), a proxy
+or firewall, or the shared keyless budget running out (set `OPENALEX_API_KEY`).
+
 ### Caching
 
 `openalex.py` caches every response on disk so repeated lookups cost nothing.

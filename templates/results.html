@@ -1,31 +1,29 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Publications for {{ university_name }}</title>
-  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
-</head>
-<body>
-  <p><a href="{{ url_for('index') }}">← Search another institution</a></p>
-  <h1>Publications per year: {{ university_name }}</h1>
+{% extends "base.html" %}
+{% block title %}{{ university_name }}{% endblock %}
+{% block content %}
+  <p class="crumb"><a href="{{ url_for('index') }}">← Search another institution</a></p>
+  <h1 class="page-title">{{ university_name }}</h1>
+  <p class="page-sub">Publications per year</p>
 
-  <figure class="viz-root" id="publications"
+  <figure class="card viz-root" id="publications"
           data-src="{{ url_for('api_publications_per_year', institution_id=institution_id) }}"
           data-label="{{ university_name }}">
-    <p class="chart-status" role="status">Loading data from OpenAlex…</p>
-    <div class="chart-box" hidden><canvas aria-label="Line chart of publications per year for {{ university_name }}" role="img"></canvas></div>
-    <figcaption>Works in OpenAlex affiliated with this institution. The current year is left out because it is incomplete.</figcaption>
-    <details class="chart-table" hidden>
-      <summary>Show as table</summary>
-      <table>
-        <thead><tr><th scope="col">Year</th><th scope="col">Publications</th></tr></thead>
-        <tbody></tbody>
-      </table>
-    </details>
+    <div class="card-head"><span>Works per year</span></div>
+    <div class="card-body">
+      <p class="chart-status" role="status">Loading data from OpenAlex…</p>
+      <div class="chart-box" hidden><canvas aria-label="Line chart of publications per year for {{ university_name }}" role="img"></canvas></div>
+      <figcaption>Works in OpenAlex affiliated with this institution. The current year is left out because it is incomplete.</figcaption>
+      <details class="chart-table" hidden>
+        <summary>Show as table</summary>
+        <table>
+          <thead><tr><th scope="col">Year</th><th scope="col">Publications</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </details>
+    </div>
   </figure>
-
+{% endblock %}
+{% block scripts %}
   <script src="{{ url_for('static', filename='vendor/chart.umd.min.js') }}"></script>
   <script src="{{ url_for('static', filename='charts.js') }}"></script>
-</body>
-</html>
+{% endblock %}
