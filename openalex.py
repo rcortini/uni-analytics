@@ -26,7 +26,49 @@ _INSTITUTION_ID_RE = re.compile(r"^(?:https?://openalex\.org/)?(I\d+)$", re.IGNO
 
 
 class OpenAlexError(RuntimeError):
-    """Raised when OpenAlex cannot be reached or answers with an error."""
+    """Raised when OpenAlex cannot be reached or answers with an error.
+
+    ``hint`` is a short, user-facing explanation of what went wrong and how to
+    fix it; ``str(exc)`` keeps the technical detail for the server log.
+    """
+
+    def __init__(self, message, hint=None, status=None):
+        super().__init__(message)
+        self.hint = hint or "OpenAlex could not be reached right now. Try again in a minute."
+        self.status = status
+
+
+def _network_hint(exc):
+    """Explain a requests exception in terms a person running the app can act on."""
+    if isinstance(exc, requests.exceptions.SSLError):
+        return (
+            "This computer's Python could not verify OpenAlex's HTTPS certificate. "
+            "On macOS with Python from python.org, run 'Install Certificates.command' "
+            "from the Python folder in Applications. Behind a company proxy, point "
+            "REQUESTS_CA_BUNDLE at its certificate."
+        )
+    if isinstance(exc, requests.exceptions.ProxyError):
+        return "A proxy refused the connection to api.openalex.org. Check HTTPS_PROXY / HTTP_PROXY."
+    if isinstance(exc, requests.exceptions.Timeout):
+        return "OpenAlex did not answer in time. Try again in a minute."
+    return (
+        "The server running this app could not connect to api.openalex.org "
+        "(no internet, DNS or a firewall). Check that it is online."
+    )
+
+
+def _status_hint(status, body):
+    if status == 429:
+        return (
+            "OpenAlex's request limit was reached. Without an API key the daily budget "
+            "is shared by everyone on your IP address; set OPENALEX_API_KEY (free at "
+            "openalex.org/settings/api) or try again later."
+        )
+    if status in (401, 403):
+        return "OpenAlex refused the request. If OPENALEX_API_KEY is set, check that the key is valid and activated."
+    if 400 <= status < 500:
+        return f"OpenAlex rejected the request ({status}): {body[:200]}"
+    return f"OpenAlex is having trouble ({status}). Try again in a few minutes."
 
 
 def normalize_institution_id(value):
@@ -105,7 +147,9 @@ class OpenAlexClient:
                 if attempt < self.max_retries:
                     time.sleep(2**attempt)
                     continue
-                raise OpenAlexError(f"Could not reach OpenAlex: {exc}") from exc
+                raise OpenAlexError(
+                    f"Could not reach OpenAlex: {exc!r}", hint=_network_hint(exc)
+                ) from exc
 
             # 429 is the per-second limit; it is free to retry after a pause.
             if response.status_code in (429, 500, 502, 503, 504) and attempt < self.max_retries:
@@ -114,9 +158,17 @@ class OpenAlexClient:
                 continue
             if response.status_code != 200:
                 raise OpenAlexError(
-                    f"OpenAlex answered {response.status_code} for {path}: {response.text[:200]}"
+                    f"OpenAlex answered {response.status_code} for {path}: {response.text[:200]}",
+                    hint=_status_hint(response.status_code, response.text),
+                    status=response.status_code,
                 )
-            data = response.json()
+            try:
+                data = response.json()
+            except ValueError as exc:
+                raise OpenAlexError(
+                    f"OpenAlex sent non-JSON for {path}: {response.text[:200]!r}",
+                    hint="OpenAlex sent an unexpected answer. A proxy or captive portal may be in the way.",
+                ) from exc
             self._write_cache(cache_path, data)
             return data
         raise OpenAlexError(f"OpenAlex request for {path} failed after retries")
@@ -144,3 +196,20 @@ class OpenAlexClient:
         )
         rows = [(int(g["key"]), int(g["count"])) for g in data.get("group_by", [])]
         return sorted(rows)
+
+
+def check(client=None):
+    """Make one small live request and print what happened. Run: python openalex.py"""
+    client = client or OpenAlexClient(ttl_seconds=0)
+    print(f"API key: {'set' if client.api_key else 'not set'}")
+    try:
+        data = client.get("institutions/I40120149", select="id,display_name")
+    except OpenAlexError as exc:
+        print(f"FAILED: {exc.hint}\nDetail: {exc}")
+        return 1
+    print(f"OK: reached OpenAlex ({data['display_name']})")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(check())

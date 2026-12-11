@@ -41,7 +41,7 @@ def results():
     except OpenAlexError as exc:
         app.logger.warning("OpenAlex error: %s", exc)
         return render_form(
-            "OpenAlex could not be reached right now. Try again in a minute.",
+            exc.hint,
             university_name,
             status=502,
         )
@@ -60,7 +60,7 @@ def api_publications_per_year(institution_id):
         rows = client.publications_per_year(short_id)
     except OpenAlexError as exc:
         app.logger.warning("OpenAlex error: %s", exc)
-        return jsonify(error="OpenAlex could not be reached right now."), 502
+        return jsonify(error=exc.hint), 502
 
     last_year = datetime.date.today().year - 1  # the current year is still incomplete
     counts_by_year = dict(rows)
@@ -116,7 +116,7 @@ def api_topics():
         return jsonify(error="This level needs an OpenAlex API key (set OPENALEX_API_KEY)."), 503
     except OpenAlexError as exc:
         app.logger.warning("OpenAlex error: %s", exc)
-        return jsonify(error="OpenAlex could not be reached right now."), 502
+        return jsonify(error=exc.hint), 502
     return jsonify(result)
 
 
@@ -150,7 +150,7 @@ def api_benchmark():
         ))
     except OpenAlexError as exc:
         app.logger.warning("OpenAlex error: %s", exc)
-        return jsonify(error="OpenAlex could not be reached right now."), 502
+        return jsonify(error=exc.hint), 502
 
 
 if __name__ == "__main__":
