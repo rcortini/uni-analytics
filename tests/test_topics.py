@@ -32,7 +32,7 @@ class FakeClient:
 
     def group_works(self, filters, group_by):
         self.calls.append((list(filters), group_by))
-        inst = [f.split(":", 1)[1] for f in filters if f.startswith("institutions.id:")]
+        inst = [f.split(":", 1)[1] for f in filters if f.startswith(("institutions.id:", "authorships.institutions.lineage:"))]
         return INST[inst[0]] if inst else WORLD
 
 
@@ -122,7 +122,7 @@ def test_client_pages_with_cursor():
             seen.append(params)
             return Resp(pages[len(seen) - 1])
 
-    client = OpenAlexClient(session=Session(), api_key="", mailto="")
+    client = OpenAlexClient(session=Session(), api_key="k", mailto="")
     groups = client.group_works(["institutions.id:I1"], "primary_topic.id")
     assert [g["key"] for g in groups] == ["a", "b"]
     assert [p["cursor"] for p in seen] == ["*", "abc", "def"]
@@ -130,3 +130,38 @@ def test_client_pages_with_cursor():
     # second call is served from cache
     client.group_works(["institutions.id:I1"], "primary_topic.id")
     assert len(seen) == 3
+
+
+def test_default_types_and_children_filters():
+    client = FakeClient()
+    compare_institutions(["I1"], "field", client=client)
+    assert all("type:article|review|book|book-chapter" in f for f, _ in client.calls)
+    client = FakeClient()
+    compare_institutions(["I1"], "field", work_types=None, include_children=True, client=client)
+    assert not any(x.startswith("type:") for f, _ in client.calls for x in f)
+    assert ["authorships.institutions.lineage:I1"] in [f for f, _ in client.calls]
+
+
+def test_splits_by_parent_without_api_key():
+    from uni_analytics.openalex import NeedsApiKey
+
+    S = "https://openalex.org/subfields/"
+
+    class SplitClient:
+        def __init__(self):
+            self.calls = []
+
+        def group_works(self, filters, group_by):
+            self.calls.append((list(filters), group_by))
+            if group_by == "primary_topic.subfield.id" and not any("field.id:" in f for f in filters):
+                raise NeedsApiKey("too many")
+            if group_by == "primary_topic.field.id":
+                return [{"key": F + "17", "key_display_name": "CS", "count": 3},
+                        {"key": "unknown", "count": 9}]
+            return [{"key": S + "1702", "key_display_name": "AI", "count": 2},
+                    {"key": S + "1705", "key_display_name": "Networks", "count": 1}]
+
+    client = SplitClient()
+    prof = topic_profile("I1", "subfield", client=client)
+    assert list(prof["category_id"]) == ["1702", "1705"]
+    assert client.calls[-1][0][-1] == "primary_topic.field.id:17"

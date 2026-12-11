@@ -21,6 +21,12 @@ Methodological choices (first version, open for discussion):
   for each of them.
 * Works with no primary topic are left out of the denominator.
 * Only the primary topic is used, not the secondary topics.
+* By default only scholarly output types are counted (``DEFAULT_TYPES``).
+  Without this, bulk deposits swamp the profile: e.g. ~435k ENCODE
+  *datasets* attributed to the University of Michigan make 70% of its
+  2015-2024 "works" look like genomics.
+* ``institutions.id`` matches the institution exactly; pass
+  ``include_children=True`` to also count child institutions (lineage).
 """
 from __future__ import annotations
 
@@ -28,7 +34,7 @@ from typing import Iterable, Sequence
 
 import pandas as pd
 
-from .openalex import OpenAlexClient, short_id
+from .openalex import NeedsApiKey, OpenAlexClient, short_id
 
 LEVELS = {
     "domain": "primary_topic.domain.id",
@@ -39,12 +45,21 @@ LEVELS = {
 
 BASELINES = ("world", "group")
 
+# Scholarly output; excludes datasets, paratext, preprints, etc.
+# Parent level used to split a group_by into chunks of <= 200 groups when
+# there is no API key (OpenAlex refuses to page group_by without one).
+PARENT = {"subfield": "field", "topic": "subfield"}
+
+DEFAULT_TYPES = ("article", "review", "book", "book-chapter")
+
 
 def _filters(institution_id: str | None, year_from: int | None,
-             year_to: int | None, work_types: Sequence[str] | None) -> list[str]:
+             year_to: int | None, work_types: Sequence[str] | None,
+             include_children: bool = False) -> list[str]:
     filters = []
     if institution_id:
-        filters.append(f"institutions.id:{short_id(institution_id)}")
+        key = "authorships.institutions.lineage" if include_children else "institutions.id"
+        filters.append(f"{key}:{short_id(institution_id)}")
     if year_from and year_to:
         filters.append(f"publication_year:{int(year_from)}-{int(year_to)}")
     elif year_from:
@@ -72,7 +87,8 @@ def _groups_to_frame(groups: list[dict]) -> pd.DataFrame:
 
 def topic_profile(institution_id: str | None, level: str = "field", *,
                   year_from: int | None = None, year_to: int | None = None,
-                  work_types: Sequence[str] | None = None,
+                  work_types: Sequence[str] | None = DEFAULT_TYPES,
+                  include_children: bool = False,
                   client: OpenAlexClient | None = None) -> pd.DataFrame:
     """Profile of one institution (or of all of OpenAlex if ``institution_id`` is None).
 
@@ -81,15 +97,34 @@ def topic_profile(institution_id: str | None, level: str = "field", *,
     if level not in LEVELS:
         raise ValueError(f"level must be one of {sorted(LEVELS)}")
     client = client or OpenAlexClient()
-    groups = client.group_works(
-        _filters(institution_id, year_from, year_to, work_types), LEVELS[level])
-    return _groups_to_frame(groups)
+    filters = _filters(institution_id, year_from, year_to, work_types,
+                       include_children=include_children)
+    return _groups_to_frame(_group_all(client, filters, level))
+
+
+def _group_all(client, filters: list[str], level: str) -> list[dict]:
+    try:
+        return client.group_works(filters, LEVELS[level])
+    except NeedsApiKey:
+        if level not in PARENT:
+            raise
+    # No key: split by the parent level (subfield by field: ~27 requests;
+    # topic by subfield: ~250+ requests, slow but works).
+    parent = PARENT[level]
+    groups: list[dict] = []
+    for p in _group_all(client, filters, parent):
+        if not p.get("key") or str(p["key"]).lower() == "unknown":
+            continue
+        groups.extend(client.group_works(
+            filters + [f"{LEVELS[parent]}:{short_id(p['key'])}"], LEVELS[level]))
+    return groups
 
 
 def compare_institutions(institution_ids: Iterable[str], level: str = "field", *,
                          baseline: str = "world",
                          year_from: int | None = None, year_to: int | None = None,
-                         work_types: Sequence[str] | None = None,
+                         work_types: Sequence[str] | None = DEFAULT_TYPES,
+                         include_children: bool = False,
                          names: dict[str, str] | None = None,
                          client: OpenAlexClient | None = None) -> pd.DataFrame:
     """Long table with one row per (institution, category).
@@ -109,7 +144,7 @@ def compare_institutions(institution_ids: Iterable[str], level: str = "field", *
 
     kw = dict(level=level, year_from=year_from, year_to=year_to,
               work_types=work_types, client=client)
-    profiles = {i: topic_profile(i, **kw) for i in ids}
+    profiles = {i: topic_profile(i, include_children=include_children, **kw) for i in ids}
 
     if baseline == "world":
         base = topic_profile(None, **kw)

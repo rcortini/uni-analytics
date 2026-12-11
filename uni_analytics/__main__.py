@@ -10,7 +10,7 @@ import sys
 import pandas as pd
 
 from .openalex import OpenAlexClient
-from .topics import BASELINES, LEVELS, compare_institutions, pivot
+from .topics import BASELINES, DEFAULT_TYPES, LEVELS, compare_institutions, pivot
 
 
 def main(argv=None) -> int:
@@ -21,7 +21,10 @@ def main(argv=None) -> int:
     p.add_argument("--baseline", choices=BASELINES, default="world")
     p.add_argument("--from", dest="year_from", type=int)
     p.add_argument("--to", dest="year_to", type=int)
-    p.add_argument("--types", help="comma separated OpenAlex work types, e.g. article,review")
+    p.add_argument("--types", default=",".join(DEFAULT_TYPES),
+                   help="comma separated OpenAlex work types, or 'all' (default: %(default)s)")
+    p.add_argument("--include-children", action="store_true",
+                   help="also count works of child institutions (OpenAlex lineage)")
     p.add_argument("--value", default="specialization",
                    choices=["count", "share", "specialization", "rsi"],
                    help="value to print as a table (default: specialization)")
@@ -37,7 +40,8 @@ def main(argv=None) -> int:
     out = compare_institutions(a.institutions, a.level, baseline=a.baseline,
                                names=names, client=client,
                                year_from=a.year_from, year_to=a.year_to,
-                               work_types=a.types.split(",") if a.types else None)
+                               include_children=a.include_children,
+                               work_types=None if a.types == "all" else a.types.split(","))
     if a.csv:
         out.to_csv(a.csv, index=False)
     table = pivot(out, a.value, top=a.top or None)

@@ -29,6 +29,10 @@ def short_id(openalex_id: str) -> str:
     return value.upper() if value[0].isalpha() else value
 
 
+class NeedsApiKey(RuntimeError):
+    """More than 200 groups and no API key: OpenAlex only pages with a key."""
+
+
 class OpenAlexClient:
     def __init__(self, session: requests.Session | None = None,
                  api_key: str | None = None, mailto: str | None = None,
@@ -54,6 +58,9 @@ class OpenAlexClient:
 
         Each group is ``{"key": ..., "key_display_name": ..., "count": ...}``.
         Results are cached in memory per (filters, group_by).
+
+        OpenAlex only allows cursor paging (needed beyond 200 groups) with an
+        API key; without one this raises :class:`NeedsApiKey`.
         """
         filter_str = ",".join(f for f in filters if f)
         cache_key = (filter_str, group_by)
@@ -72,6 +79,10 @@ class OpenAlexClient:
             cursor = (data.get("meta") or {}).get("next_cursor")
             if not page:
                 break
+            if cursor and not self.api_key:
+                raise NeedsApiKey(
+                    f"More than 200 groups for {group_by}; set OPENALEX_API_KEY "
+                    "(free, https://openalex.org/settings/api-key) to page through them")
         self._cache[cache_key] = groups
         return groups
 

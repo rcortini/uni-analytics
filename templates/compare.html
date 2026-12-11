@@ -38,6 +38,13 @@
     <label>From <input type="number" name="from" value="{{ year_from or '' }}" min="1900" max="2100" class="year"></label>
     <label>To <input type="number" name="to" value="{{ year_to or '' }}" min="1900" max="2100" class="year"></label>
     <label>Rows <input type="number" name="top" value="{{ top }}" min="1" class="year"></label>
+    <label>Works
+      <select name="types">
+        <option value="scholarly" {% if not all_types %}selected{% endif %}>{{ default_types }}</option>
+        <option value="all" {% if all_types %}selected{% endif %}>all types (incl. datasets)</option>
+      </select>
+    </label>
+    <label><input type="checkbox" name="children" value="1" {% if children %}checked{% endif %}> include child institutions</label>
     <button type="submit">Compare</button>
   </form>
 

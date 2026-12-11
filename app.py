@@ -9,7 +9,7 @@ matplotlib.use('Agg')
 import matplotlib.pyplot as plt
 
 from uni_analytics.openalex import OpenAlexClient
-from uni_analytics.topics import BASELINES, LEVELS, compare_institutions, pivot
+from uni_analytics.topics import BASELINES, DEFAULT_TYPES, LEVELS, compare_institutions, pivot
 
 app = Flask(__name__)
 
@@ -75,7 +75,10 @@ def compare():
     year_from = request.args.get('from', type=int)
     year_to = request.args.get('to', type=int)
     top = request.args.get('top', 30, type=int)
+    all_types = request.args.get('types') == 'all'
+    children = request.args.get('children') == '1'
     ctx = dict(levels=list(LEVELS), baselines=BASELINES, level=level, baseline=baseline,
+               all_types=all_types, children=children, default_types=', '.join(DEFAULT_TYPES),
                year_from=year_from, year_to=year_to, top=top,
                selected=list(zip(ids, names)), result=None, error=None)
     if not ids:
@@ -86,6 +89,8 @@ def compare():
     try:
         out = compare_institutions(ids, level, baseline=baseline,
                                    year_from=year_from, year_to=year_to,
+                                   work_types=None if all_types else DEFAULT_TYPES,
+                                   include_children=children,
                                    names=dict(zip(ids, names)), client=client)
     except Exception as exc:  # network / API errors are shown on the page
         ctx['error'] = f'OpenAlex request failed: {exc}'
