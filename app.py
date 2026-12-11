@@ -1,12 +1,6 @@
-import base64
 import datetime
-import io
 
-import matplotlib
-
-matplotlib.use("Agg")  # no GUI backend inside a web server
-import matplotlib.pyplot as plt
-from flask import Flask, render_template, request
+from flask import Flask, jsonify, render_template, request
 
 from openalex import OpenAlexClient, OpenAlexError, normalize_institution_id
 
@@ -42,8 +36,6 @@ def results():
                     f"No institution in OpenAlex matches “{university_name}”.", university_name
                 )
             institution_id, university_name = match["id"], match["display_name"]
-
-        rows = client.publications_per_year(institution_id)
     except OpenAlexError as exc:
         app.logger.warning("OpenAlex error: %s", exc)
         return render_form(
@@ -52,29 +44,31 @@ def results():
             status=502,
         )
 
+    return render_template(
+        "results.html", institution_id=institution_id, university_name=university_name
+    )
+
+
+@app.route("/api/institutions/<institution_id>/publications-per-year")
+def api_publications_per_year(institution_id):
+    short_id = normalize_institution_id(institution_id)
+    if short_id is None:
+        return jsonify(error="Not an OpenAlex institution id."), 400
+    try:
+        rows = client.publications_per_year(short_id)
+    except OpenAlexError as exc:
+        app.logger.warning("OpenAlex error: %s", exc)
+        return jsonify(error="OpenAlex could not be reached right now."), 502
+
     last_year = datetime.date.today().year - 1  # the current year is still incomplete
-    rows = [(year, count) for year, count in rows if FIRST_YEAR <= year <= last_year]
-    if not rows:
-        return render_form(
-            f"OpenAlex has no publications for {university_name} since {FIRST_YEAR}.",
-            university_name,
-            status=404,
-        )
-
-    years, counts = zip(*rows)
-    fig, ax = plt.subplots()
-    ax.plot(years, counts, marker="o")
-    ax.set_title(f"Publications Over Time for {university_name}")
-    ax.set_xlabel("Year")
-    ax.set_ylabel("Number of Publications")
-    ax.set_xlim(FIRST_YEAR, last_year)
-
-    buffer = io.BytesIO()
-    fig.savefig(buffer, format="png")
-    plt.close(fig)
-    plot_data = base64.b64encode(buffer.getvalue()).decode("utf8")
-
-    return render_template("results.html", plot_data=plot_data, university_name=university_name)
+    counts_by_year = dict(rows)
+    # OpenAlex leaves out years with no works, so fill the whole range with zeros.
+    years = list(range(FIRST_YEAR, last_year + 1))
+    return jsonify(
+        institution_id=short_id,
+        years=years,
+        counts=[counts_by_year.get(year, 0) for year in years],
+    )
 
 
 if __name__ == "__main__":

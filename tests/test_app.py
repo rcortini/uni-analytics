@@ -1,3 +1,5 @@
+import datetime
+
 import pytest
 
 import app as app_module
@@ -49,7 +51,7 @@ def test_name_without_pick_uses_best_match(client_with):
     assert resp.status_code == 200
     assert stub.searched == ["test"]
     assert b"Uni of Test" in resp.data
-    assert b"data:image/png;base64," in resp.data
+    assert b"/api/institutions/I9/publications-per-year" in resp.data
 
 
 def test_name_with_no_match(client_with):
@@ -58,13 +60,35 @@ def test_name_with_no_match(client_with):
     assert b"No institution" in resp.data
 
 
-def test_openalex_down(client_with):
+def test_openalex_down_during_name_lookup(client_with):
     stub = StubClient(error=OpenAlexError("boom"))
-    resp = client_with(stub).post("/results", data={"university_name": "x", "institution_id": "I1"})
+    resp = client_with(stub).post("/results", data={"university_name": "x"})
     assert resp.status_code == 502
 
 
-def test_no_recent_publications(client_with):
-    stub = StubClient(rows=[(1990, 3)])
-    resp = client_with(stub).post("/results", data={"university_name": "Old", "institution_id": "I1"})
-    assert resp.status_code == 404
+def test_picked_institution_skips_lookup(client_with):
+    stub = StubClient()
+    resp = client_with(stub).post("/results", data={"university_name": "Uni", "institution_id": "https://openalex.org/I1"})
+    assert resp.status_code == 200
+    assert stub.searched == []
+
+
+def test_api_fills_missing_years_and_drops_current_year(client_with):
+    this_year = datetime.date.today().year
+    stub = StubClient(rows=[(1990, 7), (2001, 3), (2003, 5), (this_year, 99)])
+    data = client_with(stub).get("/api/institutions/I1/publications-per-year").get_json()
+    assert data["years"][0] == app_module.FIRST_YEAR
+    assert data["years"][-1] == this_year - 1
+    assert data["counts"][:4] == [0, 3, 0, 5]
+    assert 99 not in data["counts"] and 7 not in data["counts"]
+
+
+def test_api_rejects_bad_id(client_with):
+    resp = client_with(StubClient()).get("/api/institutions/None/publications-per-year")
+    assert resp.status_code == 400
+
+
+def test_api_openalex_down(client_with):
+    stub = StubClient(error=OpenAlexError("boom"))
+    resp = client_with(stub).get("/api/institutions/I1/publications-per-year")
+    assert resp.status_code == 502

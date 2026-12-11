@@ -22,3 +22,54 @@
 .error {
   color: #b00020;
 }
+
+/* Chart colors by role; dark values are stepped for the dark surface. */
+.viz-root {
+  color-scheme: light;
+  --surface-1: #ffffff;
+  --text-primary: #191919;
+  --text-secondary: #666666;
+  --grid: #e6e6e6;
+  --series-1: #257de0;
+}
+@media (prefers-color-scheme: dark) {
+  body {
+    background: #191919;
+    color: #efefef;
+  }
+  a { color: #8ab8f0; }
+  .viz-root {
+    color-scheme: dark;
+    --surface-1: #191919;
+    --text-primary: #efefef;
+    --text-secondary: #9c9c9c;
+    --grid: #333333;
+    --series-1: #338ced;
+  }
+}
+
+.viz-root {
+  margin: 0;
+  max-width: 760px;
+  color: var(--text-primary);
+}
+.chart-box {
+  position: relative;
+  height: 360px;
+  margin-bottom: 0.75em;
+}
+.viz-root figcaption,
+.chart-status {
+  color: var(--text-secondary);
+  font-size: 0.9em;
+}
+.chart-table table {
+  border-collapse: collapse;
+  margin-top: 0.5em;
+}
+.chart-table th,
+.chart-table td {
+  padding: 2px 12px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}

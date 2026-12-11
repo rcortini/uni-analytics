@@ -46,6 +46,19 @@ current limits.
 
 Entries expire after one day. Delete the cache folder to force fresh data.
 
+## How charts work
+
+The server does all OpenAlex calls (so the API key and the cache stay in one
+place) and exposes plain JSON, for example
+`/api/institutions/I27837315/publications-per-year`. The page fetches that JSON
+and draws an interactive chart with [Chart.js](https://www.chartjs.org) 4,
+vendored in `static/vendor/` so no CDN is needed. Each chart also has a table
+view. Benchmarking several institutions means fetching several of these
+endpoints and drawing them on one chart.
+
+The autocomplete box still asks OpenAlex directly from the browser, which uses
+the visitor's own keyless allowance.
+
 ## Tests
 
 ```bash
@@ -57,7 +70,7 @@ The tests do not call OpenAlex.
 
 ## Layout
 
-- `app.py`: Flask routes and the chart
+- `app.py`: Flask pages and JSON API
 - `openalex.py`: OpenAlex client (API key, retries, disk cache)
-- `templates/`, `static/`: pages, autocomplete script and styles
+- `templates/`, `static/`: pages, autocomplete (`script.js`), charts (`charts.js`), styles
 - `tests/`: pytest suite
