@@ -3,13 +3,7 @@ import datetime
 from flask import Flask, jsonify, render_template, request
 
 from openalex import OpenAlexClient, OpenAlexError, normalize_institution_id
-
-import matplotlib
-matplotlib.use('Agg')
-import matplotlib.pyplot as plt
-
-from uni_analytics.openalex import OpenAlexClient
-from uni_analytics.topics import BASELINES, DEFAULT_TYPES, LEVELS, compare_institutions, pivot
+from topics import BASELINES, DEFAULT_TYPES, LEVELS, NeedsApiKey, compare_institutions
 
 app = Flask(__name__)
 client = OpenAlexClient()
@@ -76,6 +70,53 @@ def api_publications_per_year(institution_id):
         years=years,
         counts=[counts_by_year.get(year, 0) for year in years],
     )
+
+
+@app.route("/compare")
+def compare():
+    return render_template(
+        "compare.html", levels=list(LEVELS), default_types=", ".join(DEFAULT_TYPES)
+    )
+
+
+@app.route("/api/topics")
+def api_topics():
+    """Topic profiles and specialization for ``?id=I1&id=I2`` (optional ``name=`` per id).
+
+    Other parameters: ``level`` (domain|field|subfield|topic), ``baseline``
+    (world|group), ``from``/``to`` years, ``types=all`` to keep every work
+    type, ``children=1`` to include child institutions.
+    """
+    ids = request.args.getlist("id")
+    names = request.args.getlist("name")
+    level = request.args.get("level", "field")
+    baseline = request.args.get("baseline", "world")
+    if not ids:
+        return jsonify(error="Pick at least one institution."), 400
+    if len(ids) > 10:
+        return jsonify(error="Compare at most 10 institutions at a time."), 400
+    if level not in LEVELS or baseline not in BASELINES:
+        return jsonify(error="Unknown level or baseline."), 400
+    if any(normalize_institution_id(i) is None for i in ids):
+        return jsonify(error="Not an OpenAlex institution id."), 400
+    try:
+        result = compare_institutions(
+            client,
+            ids,
+            level=level,
+            baseline=baseline,
+            year_from=request.args.get("from", type=int),
+            year_to=request.args.get("to", type=int),
+            work_types=None if request.args.get("types") == "all" else DEFAULT_TYPES,
+            include_children=request.args.get("children") == "1",
+            names=dict(zip(ids, names)),
+        )
+    except NeedsApiKey:
+        return jsonify(error="This level needs an OpenAlex API key (set OPENALEX_API_KEY)."), 503
+    except OpenAlexError as exc:
+        app.logger.warning("OpenAlex error: %s", exc)
+        return jsonify(error="OpenAlex could not be reached right now."), 502
+    return jsonify(result)
 
 
 if __name__ == "__main__":

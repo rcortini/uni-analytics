@@ -2,81 +2,74 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Compare topic profiles</title>
   <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 </head>
 <body>
+  <p><a href="{{ url_for('index') }}">← Publications per year</a></p>
   <h1>Compare topic profiles</h1>
-  <p><a href="{{ url_for('index') }}">Publications over time</a></p>
 
-  <form method="GET" action="{{ url_for('compare') }}" id="compare-form">
+  <form id="compare-form" class="controls">
     <div class="picker">
-      <input type="text" id="institution-search" placeholder="Add an institution" autocomplete="off">
+      <label for="institution-search">Institutions</label>
+      <input type="text" id="institution-search" placeholder="Type a name and pick it" autocomplete="off">
       <div id="compare-suggestions" class="suggestions-box"></div>
+      <ul id="selected-institutions" class="chips" aria-label="Selected institutions"></ul>
     </div>
-    <ul id="selected-institutions" class="chips">
-      {% for id, name in selected %}
-      <li class="chip" data-id="{{ id }}">{{ name or id }}
-        <input type="hidden" name="id" value="{{ id }}">
-        <input type="hidden" name="name" value="{{ name }}">
-        <button type="button" class="remove" aria-label="Remove">&times;</button>
-      </li>
-      {% endfor %}
-    </ul>
-
-    <label>Level
-      <select name="level">
-        {% for l in levels %}<option value="{{ l }}" {% if l == level %}selected{% endif %}>{{ l }}</option>{% endfor %}
-      </select>
-    </label>
-    <label>Baseline
-      <select name="baseline">
-        <option value="world" {% if baseline == 'world' %}selected{% endif %}>all of OpenAlex</option>
-        <option value="group" {% if baseline == 'group' %}selected{% endif %}>the selected institutions</option>
-      </select>
-    </label>
-    <label>From <input type="number" name="from" value="{{ year_from or '' }}" min="1900" max="2100" class="year"></label>
-    <label>To <input type="number" name="to" value="{{ year_to or '' }}" min="1900" max="2100" class="year"></label>
-    <label>Rows <input type="number" name="top" value="{{ top }}" min="1" class="year"></label>
-    <label>Works
-      <select name="types">
-        <option value="scholarly" {% if not all_types %}selected{% endif %}>{{ default_types }}</option>
-        <option value="all" {% if all_types %}selected{% endif %}>all types (incl. datasets)</option>
-      </select>
-    </label>
-    <label><input type="checkbox" name="children" value="1" {% if children %}checked{% endif %}> include child institutions</label>
-    <button type="submit">Compare</button>
+    <div class="control-row">
+      <label>Level
+        <select name="level">
+          {% for l in levels %}<option value="{{ l }}" {% if l == 'field' %}selected{% endif %}>{{ l }}</option>{% endfor %}
+        </select>
+      </label>
+      <label>Compared with
+        <select name="baseline">
+          <option value="world">all of OpenAlex</option>
+          <option value="group">the selected institutions</option>
+        </select>
+      </label>
+      <label>From <input type="number" name="from" min="1900" max="2100" class="year" placeholder="any"></label>
+      <label>To <input type="number" name="to" min="1900" max="2100" class="year" placeholder="any"></label>
+      <label>Works
+        <select name="types">
+          <option value="scholarly">{{ default_types }}</option>
+          <option value="all">all types (incl. datasets)</option>
+        </select>
+      </label>
+      <label><input type="checkbox" name="children" value="1"> include child institutions</label>
+      <button type="submit">Compare</button>
+    </div>
   </form>
 
-  {% if error %}<p class="error">{{ error }}</p>{% endif %}
+  <p class="chart-status" id="topics-status" role="status">Pick at least one institution, then Compare.</p>
 
-  {% if result %}
-  <h2>Specialization heatmap</h2>
-  <img src="data:image/png;base64,{{ result.heatmap }}" alt="Specialization heatmap">
+  <section id="topics-output" class="viz-root" hidden>
+    <h2>Specialization</h2>
+    <p class="note">Each cell is the specialization index: the institution's share of works in that category divided by the
+      share in <span id="baseline-label">all of OpenAlex</span>. 1 is average, 2 means twice as concentrated, 0.5 half.
+      Hover a cell for shares and counts.</p>
+    <div class="si-legend" aria-hidden="true">
+      <span>less specialised</span>
+      <span class="si-scale"></span>
+      <span>more specialised</span>
+      <span class="si-ticks"><span>≤0.33</span><span>1</span><span>≥3</span></span>
+    </div>
+    <div class="table-scroll">
+      <table class="si-table" id="si-table"><thead></thead><tbody></tbody></table>
+    </div>
+    <p><button type="button" id="show-all" hidden>Show all rows</button>
+       <a href="#" id="download-csv">Download CSV</a></p>
 
-  <h2>Shares and specialization index</h2>
-  <p class="note">Share = the institution's works in the category / its classified works (primary topic only, full counting).
-    SI = share / baseline share; 1 is average, above 1 means specialised.</p>
-  <table class="profile">
-    <thead>
-      <tr><th rowspan="2">Category</th>{% for inst in result.institutions %}<th colspan="2">{{ inst }}<br><small>{{ result.totals[inst] }} works</small></th>{% endfor %}</tr>
-      <tr>{% for inst in result.institutions %}<th>share</th><th>SI</th>{% endfor %}</tr>
-    </thead>
-    <tbody>
-      {% for cat, cells in result.rows %}
-      <tr><td>{{ cat }}</td>
-        {% for share, si in cells %}
-        <td class="num">{{ '%.1f%%' % (share * 100) }}</td>
-        <td class="num {% if si >= 1.5 %}high{% elif si <= 0.67 %}low{% endif %}">{{ '%.2f' % si if si == si else '–' }}</td>
-        {% endfor %}
-      </tr>
-      {% endfor %}
-    </tbody>
-  </table>
+    <h2>Share of works, top categories</h2>
+    <figure class="share-figure">
+      <div class="chart-box share-box"><canvas id="share-chart" role="img"
+        aria-label="Grouped bar chart of each institution's share of works in its top categories"></canvas></div>
+      <figcaption>Share of each institution's classified works (primary topic, full counting). The table above has every value.</figcaption>
+    </figure>
+  </section>
 
-  <details><summary>Raw data (CSV)</summary><pre>{{ result.csv }}</pre></details>
-  {% endif %}
-
-  <script src="{{ url_for('static', filename='compare.js') }}"></script>
+  <script src="{{ url_for('static', filename='vendor/chart.umd.min.js') }}"></script>
+  <script src="{{ url_for('static', filename='topics.js') }}"></script>
 </body>
 </html>

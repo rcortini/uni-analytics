@@ -92,3 +92,39 @@ def test_api_openalex_down(client_with):
     stub = StubClient(error=OpenAlexError("boom"))
     resp = client_with(stub).get("/api/institutions/I1/publications-per-year")
     assert resp.status_code == 502
+
+
+# -- topic profiles ---------------------------------------------------------
+
+from test_topics import FakeClient  # noqa: E402
+
+
+def test_compare_page_renders(client_with):
+    resp = client_with(FakeClient()).get("/compare")
+    assert resp.status_code == 200 and b"topics.js" in resp.data
+
+
+def test_api_topics(client_with):
+    resp = client_with(FakeClient()).get(
+        "/api/topics?id=I1&name=Alpha&id=I2&name=Beta&level=field&from=2015&to=2024")
+    data = resp.get_json()
+    assert resp.status_code == 200
+    assert [i["name"] for i in data["institutions"]] == ["Alpha", "Beta"]
+    phys = [c["name"] for c in data["categories"]].index("Physics and Astronomy")
+    assert data["institutions"][0]["specialization"][phys] == pytest.approx(7)
+    assert data["filters"]["year_from"] == 2015
+
+
+def test_api_topics_validates(client_with):
+    c = client_with(FakeClient())
+    assert c.get("/api/topics").status_code == 400
+    assert c.get("/api/topics?id=I1&level=galaxy").status_code == 400
+    assert c.get("/api/topics?id=W12").status_code == 400
+
+
+def test_api_topics_openalex_down(client_with):
+    class Down(FakeClient):
+        def get(self, path, **params):
+            raise OpenAlexError("boom")
+
+    assert client_with(Down()).get("/api/topics?id=I1").status_code == 502
