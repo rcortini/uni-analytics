@@ -1,32 +1,47 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8">
-  <title>University Publications</title>
-  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
-</head>
-<body>
-  <h1>Find University Publications</h1>
-  {% if error %}
-  <p class="error" role="alert">{{ error }}</p>
-  {% endif %}
-  <form action="/results" method="POST">
-    <!-- Input box for university name -->
-    <input type="text" id="university-name" name="university_name" placeholder="Enter university name" autocomplete="off" value="{{ university_name or '' }}" required>
-    
-    <!-- Hidden input to store the selected institution ID -->
-    <input type="hidden" name="institution_id" id="institution-id">
-    
-    <!-- Suggestions box for autocomplete dropdown -->
-    <div id="autocomplete-suggestions" class="suggestions-box"></div>
-    
-    <!-- Submit button -->
-    <button type="submit">Go</button>
-  </form>
-  <p><a href="/benchmark">Benchmark several institutions side by side &rarr;</a></p>
-  <p><a href="{{ url_for('topics_page') }}">Compare topic profiles of several institutions &rarr;</a></p>
-
-  <!-- Link to the external JavaScript file -->
+{% extends "base.html" %}
+{% block title %}Publications{% endblock %}
+{% block page_class %}page-hero{% endblock %}
+{% block content %}
+  <section class="hero">
+    <div>
+      <h1>Research output of any university</h1>
+      <p class="lede">Look up an institution in OpenAlex, chart its publications over time, then benchmark it
+        against peers or compare what it researches.</p>
+      {% if error %}
+      <p class="error" role="alert">{{ error }}</p>
+      {% endif %}
+      <form class="searchbox" action="{{ url_for('results') }}" method="POST">
+        <div class="searchbox-field">
+          <input type="text" id="university-name" name="university_name" placeholder="Search institutions, e.g. University of Bologna"
+                 autocomplete="off" value="{{ university_name or '' }}" required aria-label="Institution name">
+          <input type="hidden" name="institution_id" id="institution-id">
+          <div id="autocomplete-suggestions" class="suggestions-box"></div>
+        </div>
+        <div class="searchbox-actions">
+          <span class="searchbox-scope">institutions</span>
+          <button type="submit" class="btn btn-primary">Search</button>
+        </div>
+      </form>
+    </div>
+    <ul class="feature-list">
+      <li>
+        <span class="eyebrow">Publications</span>
+        <a href="{{ url_for('index') }}#university-name">Works per year for one institution</a>
+        <span class="meta">Search above, pick a suggestion, press Search.</span>
+      </li>
+      <li>
+        <span class="eyebrow">Benchmark</span>
+        <a href="{{ url_for('benchmark_page') }}">Up to 6 institutions side by side</a>
+        <span class="meta">Output, open-access share, citations, h-index.</span>
+      </li>
+      <li>
+        <span class="eyebrow">Topics</span>
+        <a href="{{ url_for('topics_page') }}">Compare topic profiles</a>
+        <span class="meta">Fields and topics with a specialization index.</span>
+      </li>
+    </ul>
+  </section>
+{% endblock %}
+{% block scripts %}
   <script src="{{ url_for('static', filename='script.js') }}"></script>
-</body>
-</html>
+{% endblock %}

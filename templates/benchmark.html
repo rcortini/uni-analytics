@@ -1,48 +1,44 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8">
-  <title>Benchmark institutions</title>
-  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
-  <script src="{{ url_for('static', filename='vendor/chart.umd.min.js') }}"></script>
-</head>
-<body class="compare-page">
-  <h1>Benchmark institutions</h1>
-  <p><a href="{{ url_for('index') }}">&larr; Single institution</a></p>
+{% extends "base.html" %}
+{% block title %}Benchmark institutions{% endblock %}
+{% block content %}
+  <h1 class="page-title">Benchmark institutions</h1>
+  <p class="page-sub">Pick up to <span id="max-n">{{ max_institutions }}</span> institutions and compare their output side by side.</p>
 
-  <section class="picker">
-    <div class="search-wrap">
-      <input type="text" id="compare-search" placeholder="Add an institution (type 3+ letters)" autocomplete="off">
+  <section class="card filterbar">
+    <div class="filterbar-search">
+      <input type="text" id="compare-search" placeholder="Add an institution (type 3+ letters)" autocomplete="off" aria-label="Add an institution">
       <div id="compare-suggestions" class="suggestions-box"></div>
     </div>
-    <ul id="selected-list" class="chips"></ul>
-    <div class="controls">
-      <label>From <input type="number" id="year-from" value="2000" min="1900" max="2100"></label>
-      <label>To <input type="number" id="year-to" min="1900" max="2100"></label>
-      <button id="compare-btn" disabled>Compare</button>
-      <span id="status" class="status"></span>
+    <div class="filterbar-row">
+      <ul id="selected-list" class="chips" aria-label="Selected institutions"></ul>
+      <label class="pill-field">From <input type="number" id="year-from" value="2000" min="1900" max="2100"></label>
+      <label class="pill-field">To <input type="number" id="year-to" min="1900" max="2100"></label>
+      <button id="compare-btn" class="btn btn-primary" disabled>Compare</button>
     </div>
-    <p class="hint">Up to <span id="max-n">{{ max_institutions }}</span> institutions. Data: OpenAlex.</p>
   </section>
+  <p id="status" class="status" role="status"></p>
 
-  <section id="results" hidden>
-    <h2>Summary</h2>
-    <table id="summary-table" class="summary"></table>
+  <section id="results" class="viz-root" hidden>
+    <div class="card">
+      <div class="card-head"><span>Summary</span></div>
+      <div class="table-scroll"><table id="summary-table" class="summary"></table></div>
+    </div>
 
     <div class="charts">
-      <figure><figcaption>Publications per year</figcaption><canvas id="chart-pubs"></canvas></figure>
-      <figure><figcaption>Open-access share of publications</figcaption><canvas id="chart-oa"></canvas></figure>
-      <figure><figcaption>Citations received per year (all works)</figcaption><canvas id="chart-cites"></canvas></figure>
-      <figure><figcaption>Open-access type breakdown (selected years)</figcaption><canvas id="chart-oa-status"></canvas></figure>
+      <figure class="card"><div class="card-head"><span>Publications per year</span></div><div class="card-body chart-box"><canvas id="chart-pubs"></canvas></div></figure>
+      <figure class="card"><div class="card-head"><span>Open-access share</span></div><div class="card-body chart-box"><canvas id="chart-oa"></canvas></div></figure>
+      <figure class="card"><div class="card-head"><span>Citations received per year</span></div><div class="card-body chart-box"><canvas id="chart-cites"></canvas></div></figure>
+      <figure class="card"><div class="card-head"><span>Open-access type</span></div><div class="card-body chart-box"><canvas id="chart-oa-status"></canvas></div></figure>
     </div>
-    <p class="hint">
+    <p class="note">
       Citations received per year come from OpenAlex <code>counts_by_year</code>, which only covers roughly the last 15 years;
       earlier years are left blank. Counts for the most recent year are still growing as OpenAlex indexes new works.
       Publication counts and open-access figures include articles, reviews, books and book chapters only.
       The "all time" totals, h-index and citations per year come from OpenAlex's institution record and cover every work type.
     </p>
   </section>
-
+{% endblock %}
+{% block scripts %}
+  <script src="{{ url_for('static', filename='vendor/chart.umd.min.js') }}"></script>
   <script src="{{ url_for('static', filename='benchmark.js') }}"></script>
-</body>
-</html>
+{% endblock %}

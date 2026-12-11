@@ -1,5 +1,6 @@
 // Draws publications-per-year charts from the app's own JSON API.
 // OpenAlex is called by the server (API key + cache), never from here.
+if (window.Chart) Chart.defaults.font.family = getComputedStyle(document.body).fontFamily;
 
 function cssVar(el, name) {
   return getComputedStyle(el).getPropertyValue(name).trim();

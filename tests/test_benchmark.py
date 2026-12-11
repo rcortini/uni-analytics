@@ -105,3 +105,10 @@ def test_type_filter_default_and_all():
 def test_api_types_all(api):
     fake = FakeClient()
     assert api(fake).get("/api/benchmark?ids=I1&types=all").get_json()["work_types"] is None
+
+
+def test_api_error_shows_hint(api):
+    err = OpenAlexError("SSLError(...)", hint="Python could not verify the certificate")
+    resp = api(FakeClient(error=err)).get("/api/benchmark?ids=I1")
+    assert resp.status_code == 502
+    assert resp.get_json()["error"] == "Python could not verify the certificate"

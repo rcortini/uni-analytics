@@ -1,6 +1,7 @@
 // Compare topic profiles: picks institutions, asks /api/topics, draws a
 // specialization heatmap table and a share bar chart.
 // OpenAlex is only called from here for the name autocomplete.
+if (window.Chart) Chart.defaults.font.family = getComputedStyle(document.body).fontFamily;
 
 const SERIES = 8;          // categorical slots; more institutions are refused by the picker
 const ROWS = 30;           // heatmap rows shown before "Show all rows"
