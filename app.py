@@ -2,6 +2,7 @@ import datetime
 
 from flask import Flask, jsonify, render_template, request
 
+import benchmark
 from openalex import OpenAlexClient, OpenAlexError, normalize_institution_id
 
 app = Flask(__name__)
@@ -69,6 +70,39 @@ def api_publications_per_year(institution_id):
         years=years,
         counts=[counts_by_year.get(year, 0) for year in years],
     )
+
+
+@app.route("/benchmark")
+def benchmark_page():
+    return render_template("benchmark.html", max_institutions=benchmark.MAX_INSTITUTIONS)
+
+
+@app.route("/api/benchmark")
+def api_benchmark():
+    ids = []
+    for raw in request.args.get("ids", "").split(","):
+        if not raw.strip():
+            continue
+        short_id = normalize_institution_id(raw)
+        if short_id is None:
+            return jsonify(error=f"Not an OpenAlex institution id: {raw}"), 400
+        if short_id not in ids:
+            ids.append(short_id)
+    if not 1 <= len(ids) <= benchmark.MAX_INSTITUTIONS:
+        return jsonify(error=f"Pick between 1 and {benchmark.MAX_INSTITUTIONS} institutions."), 400
+    try:
+        year_from = int(request.args["from"]) if request.args.get("from") else FIRST_YEAR
+        year_to = int(request.args["to"]) if request.args.get("to") else None
+    except ValueError:
+        return jsonify(error="Years must be whole numbers."), 400
+    try:
+        return jsonify(benchmark.compare(
+            client, ids, year_from, year_to,
+            work_types=None if request.args.get("types") == "all" else benchmark.DEFAULT_TYPES,
+        ))
+    except OpenAlexError as exc:
+        app.logger.warning("OpenAlex error: %s", exc)
+        return jsonify(error="OpenAlex could not be reached right now."), 502
 
 
 if __name__ == "__main__":
