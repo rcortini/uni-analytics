@@ -74,6 +74,66 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* -- Compare topic profiles ------------------------------------------------ */
+.viz-root {
+  /* Diverging pair for specialization: blue below average, red above, gray at 1. */
+  --div-neg: #257de0;
+  --div-mid: #efefef;
+  --div-pos: #ec4647;
+  /* Categorical order for institutions (fixed, never cycled). */
+  --series-2: #f47230;
+  --series-3: #00b894;
+  --series-4: #f2a600;
+  --series-5: #ee7fac;
+  --series-6: #008a17;
+  --series-7: #6a4ce2;
+  --series-8: #ec4647;
+  max-width: none;
+}
+@media (prefers-color-scheme: dark) {
+  .viz-root {
+    --div-neg: #338ced;
+    --div-mid: #383838;
+    --div-pos: #eb6263;
+    --series-2: #e76624;
+    --series-3: #00a888;
+    --series-4: #d28e05;
+    --series-5: #e24d8b;
+    --series-6: #0aac23;
+    --series-7: #9887ef;
+    --series-8: #eb6263;
+  }
+}
+.topics-controls { display: grid; gap: 0.75em; margin-bottom: 1em; }
+.topics-controls .picker { position: relative; max-width: 30rem; }
+.topics-controls .picker input { width: 100%; padding: 6px; box-sizing: border-box; }
+.topics-controls .picker label { display: block; margin-bottom: 4px; }
+.control-row { display: flex; flex-wrap: wrap; gap: 0.5em 1.25em; align-items: center; }
+.year { width: 5.5rem; }
+.topic-chips { list-style: none; padding: 0; margin: 0.5em 0 0; display: flex; flex-wrap: wrap; gap: 6px; }
+.chip { display: inline-flex; align-items: center; gap: 6px; border: 1px solid #ccc; border-radius: 14px; padding: 2px 4px 2px 10px; }
+.chip .swatch { width: 10px; height: 10px; border-radius: 2px; }
+.chip button { border: none; background: none; color: inherit; cursor: pointer; font-size: 1rem; }
+.note { color: var(--text-secondary); max-width: 60rem; }
+.table-scroll { overflow-x: auto; }
+.si-table { border-collapse: separate; border-spacing: 2px; font-variant-numeric: tabular-nums; }
+.si-table th { text-align: left; font-weight: 600; padding: 4px 8px; vertical-align: bottom; }
+.si-table th.inst { text-align: right; max-width: 11rem; }
+.si-table th small, .si-table td.base { color: var(--text-secondary); font-weight: normal; }
+.si-table td { padding: 4px 8px; }
+.si-table td.si { text-align: right; min-width: 4.5rem; border-radius: 4px; cursor: default; }
+.si-table td.base { text-align: right; }
+.si-legend { display: inline-grid; grid-template-columns: auto 12rem auto; gap: 2px 8px; align-items: center;
+             font-size: 0.85em; color: var(--text-secondary); margin: 0.5em 0 1em; }
+.si-scale { height: 10px; border-radius: 4px;
+            background: linear-gradient(to right, var(--div-neg), var(--div-mid), var(--div-pos)); }
+.si-ticks { grid-column: 2; display: flex; justify-content: space-between; }
+.share-box { height: 520px; max-width: 900px; }
+.cell-tip { position: fixed; z-index: 20; pointer-events: none; background: var(--surface-1);
+            color: var(--text-primary); border: 1px solid var(--grid); border-radius: 6px;
+            padding: 6px 10px; font-size: 0.85em; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15); }
+.cell-tip strong { display: block; margin-bottom: 2px; }
+
 /* Compare page */
 .compare-page { font-family: system-ui, sans-serif; max-width: 1200px; margin: 0 auto; padding: 1rem; }
 .search-wrap { position: relative; max-width: 480px; }

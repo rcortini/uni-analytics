@@ -10,11 +10,13 @@ Per institution we make four requests:
 from concurrent.futures import ThreadPoolExecutor
 from datetime import date
 
+from topics import DEFAULT_TYPES
+
 MAX_INSTITUTIONS = 6
 
-# Same default as topics.py: count scholarly output only. Without it, bulk
-# deposits distort counts (e.g. ~435k ENCODE datasets attributed to U. Michigan).
-DEFAULT_TYPES = ("article", "review", "book", "book-chapter")
+# DEFAULT_TYPES (shared with topics.py): count scholarly output only. Without
+# it, bulk deposits distort counts (e.g. ~435k ENCODE datasets attributed to
+# U. Michigan).
 
 
 def _group_counts(client, filter_str, group_by):

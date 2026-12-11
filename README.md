@@ -59,6 +59,42 @@ endpoints and drawing them on one chart.
 The autocomplete box still asks OpenAlex directly from the browser, which uses
 the visitor's own keyless allowance.
 
+## Topic profiles and specialization
+
+`/topics` lets you pick several institutions and compares where their works
+sit in the OpenAlex topic hierarchy (domain, field, subfield or topic, from
+each work's `primary_topic`). The JSON behind it is
+`/api/topics?id=I27837315&id=I63966007&level=field&from=2015&to=2024`.
+
+For each institution and category:
+
+- **share**: the institution's works in the category / its classified works
+- **specialization** (Activity Index): share / baseline share, where the
+  baseline is all of OpenAlex (`baseline=world`, default) or the selected
+  institutions pooled (`baseline=group`). 1 is average, 2 is twice as
+  concentrated, 0.5 half.
+- **rsi**: (SI - 1) / (SI + 1), the same on a -1..1 scale, used for colour.
+
+The same from the command line, with an optional long-format CSV:
+
+```bash
+python topics.py I27837315 I63966007 I35440088 --level subfield --from 2015 --to 2024 --csv out.csv
+```
+
+Choices made in this first version:
+
+- Only articles, reviews, books and book chapters count by default
+  (`types=all` keeps everything). Without this, about 435k ENCODE datasets
+  attributed to the University of Michigan make 70% of its 2015-2024 works
+  look like genomics.
+- Full counting: a co-authored work counts once for each institution.
+- Works without a primary topic are left out; secondary topics are ignored.
+- `institutions.id` is matched exactly; `children=1` adds child institutions.
+- OpenAlex returns at most 200 groups per request without an API key. Subfields
+  (about 250) are then fetched one field at a time (about 27 requests) and
+  topics one subfield at a time (about 250 requests, slow). With
+  `OPENALEX_API_KEY` set, both are a few paged requests.
+
 ## Tests
 
 ```bash
@@ -72,5 +108,6 @@ The tests do not call OpenAlex.
 
 - `app.py`: Flask pages and JSON API
 - `openalex.py`: OpenAlex client (API key, retries, disk cache)
-- `templates/`, `static/`: pages, autocomplete (`script.js`), charts (`charts.js`), styles
+- `topics.py`: topic profiles, shares and specialization; also a CLI
+- `templates/`, `static/`: pages, autocomplete (`script.js`), charts (`charts.js`), topic comparison (`topics.js`), styles
 - `tests/`: pytest suite
