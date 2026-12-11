@@ -29,11 +29,17 @@
       <figure class="card"><div class="card-head"><span>Open-access share</span></div><div class="card-body chart-box"><canvas id="chart-oa"></canvas></div></figure>
       <figure class="card"><div class="card-head"><span>Citations received per year</span></div><div class="card-body chart-box"><canvas id="chart-cites"></canvas></div></figure>
       <figure class="card"><div class="card-head"><span>Open-access type</span></div><div class="card-body chart-box"><canvas id="chart-oa-status"></canvas></div></figure>
+      <figure class="card"><div class="card-head"><span>FWCI distribution</span></div><div class="card-body chart-box"><canvas id="chart-fwci" role="img" aria-label="Stacked bars of the share of works in each FWCI band"></canvas></div></figure>
     </div>
     <p class="note">
       Citations received per year come from OpenAlex <code>counts_by_year</code>, which only covers roughly the last 15 years;
       earlier years are left blank. Counts for the most recent year are still growing as OpenAlex indexes new works.
       Publication counts and open-access figures include articles, reviews, books and book chapters only.
+      FWCI is the field-weighted citation impact (1 = world average for the same field, type and year) and the top 10% / 1%
+      shares use OpenAlex's normalised citation percentile; all cover the selected years and work types. OpenAlex cannot
+      average FWCI, so the mean and median are estimated from the 1,000 highest-FWCI works in full plus a fixed random
+      sample of 1,000 of the rest, weighted by exact counts per FWCI band; the 95% interval is in brackets. The FWCI
+      distribution uses exact counts.
       The "all time" totals, h-index and citations per year come from OpenAlex's institution record and cover every work type.
     </p>
   </section>

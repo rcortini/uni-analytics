@@ -169,14 +169,61 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   }
 
+  // FWCI bands: greys below the world average, deepening blues above it.
+  function bandColor(i, n) {
+    const hex = cssVar("--series-1").replace("#", "");
+    const [r, g, b] = [0, 2, 4].map((k) => parseInt(hex.slice(k, k + 2), 16));
+    if (i < 3) return `rgba(128, 128, 128, ${0.25 + 0.2 * i})`;
+    return `rgba(${r}, ${g}, ${b}, ${0.35 + (0.65 * (i - 3)) / Math.max(1, n - 4)})`;
+  }
+
+  function fwciChart(data) {
+    if (charts.fwci) charts.fwci.destroy();
+    const bands = data.institutions[0]?.impact?.bands || [];
+    const options = baseOptions();
+    options.indexAxis = "y";
+    options.scales = {
+      x: { stacked: true, max: 100, grid: { color: cssVar("--grid") }, border: { display: false },
+           ticks: { color: cssVar("--text-secondary"), callback: (v) => v + "%" } },
+      y: { stacked: true, grid: { display: false }, border: { color: cssVar("--grid") }, ticks: { color: cssVar("--text-secondary") } },
+    };
+    options.plugins.tooltip.callbacks = { label: (c) => ` FWCI ${c.dataset.label}: ${c.parsed.x.toFixed(1)}%` };
+    charts.fwci = new Chart(document.getElementById("chart-fwci"), {
+      type: "bar",
+      data: {
+        labels: data.institutions.map((i) => i.name),
+        datasets: bands.map((b, k) => ({
+          label: b.name,
+          backgroundColor: bandColor(k, bands.length),
+          borderColor: cssVar("--surface-1"),
+          borderWidth: { left: 1, right: 1 },
+          barPercentage: 0.7,
+          data: data.institutions.map((inst) => ((inst.impact.bands[k] || {}).share || 0) * 100),
+        })),
+      },
+      options,
+    });
+  }
+
   const fmt = (v, digits = 0) => (v === null || v === undefined ? "–" : Number(v).toLocaleString(undefined, { maximumFractionDigits: digits }));
   const pct = (v) => (v === null || v === undefined ? "–" : (v * 100).toFixed(1) + "%");
+
+  const withCi = (v, pair, exact) => {
+    if (v === null || v === undefined) return "–";
+    if (exact || !pair) return v.toFixed(2);
+    return `${v.toFixed(2)} (${pair[0].toFixed(2)}–${pair[1].toFixed(2)})`;
+  };
 
   function renderTable(data) {
     const rows = [
       ["Country", (t, i) => i.country || "–"],
       [`Publications ${data.year_from}–${data.year_to}`, (t) => fmt(t.publications_in_range)],
       [`Open-access share ${data.year_from}–${data.year_to}`, (t) => pct(t.oa_share_in_range)],
+      ["Mean FWCI (95% CI)", (t, i) => withCi(t.fwci_mean, t.fwci_mean_ci, i.impact.exact)],
+      ["Median FWCI (95% CI)", (t, i) => withCi(t.fwci_median, t.fwci_median_ci, i.impact.exact)],
+      ["FWCI 1 or above", (t) => pct(t.fwci_above_1_share)],
+      ["Top 10% cited", (t) => pct(t.top10_share)],
+      ["Top 1% cited", (t) => pct(t.top1_share)],
       ["Works (all time)", (t) => fmt(t.works_count_all_time)],
       ["Citations (all time)", (t) => fmt(t.cited_by_count_all_time)],
       ["h-index", (t) => fmt(t.h_index)],
@@ -213,6 +260,7 @@ document.addEventListener("DOMContentLoaded", () => {
     lineChart("oa", "chart-oa", data, "oa_share", { percent: true });
     lineChart("cites", "chart-cites", data, "citations_received");
     oaStatusChart(data);
+    fwciChart(data);
   }
 
   btn.addEventListener("click", async () => {
