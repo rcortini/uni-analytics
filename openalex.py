@@ -13,6 +13,7 @@ import hashlib
 import json
 import os
 import re
+import threading
 import time
 from pathlib import Path
 
@@ -57,6 +58,18 @@ def _network_hint(exc):
     )
 
 
+def _error_message(body):
+    """OpenAlex errors are JSON with ``error``/``message``; fall back to the raw text."""
+    try:
+        data = json.loads(body)
+        parts = [str(data[k]) for k in ("error", "message") if data.get(k)]
+        if parts:
+            return " ".join(parts)[:300]
+    except (ValueError, TypeError, AttributeError):
+        pass
+    return (body or "").strip()[:300]
+
+
 def _status_hint(status, body):
     if status == 429:
         return (
@@ -65,9 +78,12 @@ def _status_hint(status, body):
             "openalex.org/settings/api) or try again later."
         )
     if status in (401, 403):
-        return "OpenAlex refused the request. If OPENALEX_API_KEY is set, check that the key is valid and activated."
+        return (
+            f"OpenAlex refused the request ({status}): {_error_message(body)} "
+            "If OPENALEX_API_KEY is set, check that the key is valid and activated."
+        )
     if 400 <= status < 500:
-        return f"OpenAlex rejected the request ({status}): {body[:200]}"
+        return f"OpenAlex rejected the request ({status}): {_error_message(body)}"
     return f"OpenAlex is having trouble ({status}). Try again in a few minutes."
 
 
@@ -100,6 +116,11 @@ class OpenAlexClient:
         self.session.headers.setdefault("User-Agent", USER_AGENT)
         self.timeout = timeout
         self.max_retries = max_retries
+        # OpenAlex allows 10 requests per second; pages fan out in parallel,
+        # so space requests out instead of collecting 429s.
+        self.min_interval = 1.0 / float(os.environ.get("OPENALEX_MAX_RPS", 8))
+        self._rate_lock = threading.Lock()
+        self._next_slot = 0.0
 
     # -- low level -----------------------------------------------------------
 
@@ -127,6 +148,14 @@ class OpenAlexClient:
         tmp.write_text(json.dumps(data), encoding="utf-8")
         tmp.replace(cache_path)
 
+    def _wait_for_slot(self):
+        with self._rate_lock:
+            now = time.monotonic()
+            slot = max(now, self._next_slot)
+            self._next_slot = slot + self.min_interval
+        if slot > now:
+            time.sleep(slot - now)
+
     def get(self, path, **params):
         """GET ``BASE_URL/path`` with ``params``, using the cache when fresh."""
         params = {k: v for k, v in params.items() if v is not None}
@@ -142,6 +171,7 @@ class OpenAlexClient:
         url = f"{BASE_URL}/{path.lstrip('/')}"
         for attempt in range(self.max_retries + 1):
             try:
+                self._wait_for_slot()
                 response = self.session.get(url, params=request_params, timeout=self.timeout)
             except requests.RequestException as exc:
                 if attempt < self.max_retries:

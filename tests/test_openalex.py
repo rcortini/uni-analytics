@@ -157,3 +157,22 @@ def test_check_reports_failure(tmp_path, capsys):
 
     assert check(client) == 1
     assert "certificate" in capsys.readouterr().out
+
+
+def test_requests_are_spaced(tmp_path, monkeypatch):
+    sleeps = []
+    monkeypatch.setattr("openalex.time.sleep", lambda s: sleeps.append(s))
+    client, _ = make_client(tmp_path, [FakeResponse(payload=GROUPED)] * 3, ttl_seconds=0)
+    client.min_interval = 0.5
+    for _ in range(3):
+        client.get("works")
+    # time.sleep is stubbed, so the clock does not move: waits grow by one interval each.
+    assert sleeps == pytest.approx([0.5, 1.0], abs=0.05)
+
+
+def test_forbidden_shows_openalex_message(tmp_path):
+    client, _ = make_client(tmp_path, [FakeResponse(403, {"error": "Forbidden", "message": "blocked"})], max_retries=0)
+    client.session.responses[0].text = '{"error": "Forbidden", "message": "blocked"}'
+    with pytest.raises(OpenAlexError) as info:
+        client.get("works")
+    assert "Forbidden blocked" in info.value.hint
