@@ -1,0 +1,70 @@
+import pytest
+
+import app as app_module
+from openalex import OpenAlexError
+
+
+class StubClient:
+    def __init__(self, match=None, rows=None, error=None):
+        self.match = match
+        self.rows = rows or []
+        self.error = error
+        self.searched = []
+
+    def find_institution(self, name):
+        if self.error:
+            raise self.error
+        self.searched.append(name)
+        return self.match
+
+    def publications_per_year(self, institution_id):
+        if self.error:
+            raise self.error
+        return self.rows
+
+
+@pytest.fixture
+def client_with(monkeypatch):
+    def factory(stub):
+        monkeypatch.setattr(app_module, "client", stub)
+        return app_module.app.test_client()
+
+    return factory
+
+
+def test_empty_submission_shows_form_error(client_with):
+    resp = client_with(StubClient()).post("/results", data={"university_name": "  ", "institution_id": ""})
+    assert resp.status_code == 400
+    assert b"Enter a university name" in resp.data
+
+
+def test_missing_fields_do_not_crash(client_with):
+    resp = client_with(StubClient()).post("/results", data={})
+    assert resp.status_code == 400
+
+
+def test_name_without_pick_uses_best_match(client_with):
+    stub = StubClient(match={"id": "I9", "display_name": "Uni of Test"}, rows=[(2010, 4), (2011, 6)])
+    resp = client_with(stub).post("/results", data={"university_name": "test", "institution_id": ""})
+    assert resp.status_code == 200
+    assert stub.searched == ["test"]
+    assert b"Uni of Test" in resp.data
+    assert b"data:image/png;base64," in resp.data
+
+
+def test_name_with_no_match(client_with):
+    resp = client_with(StubClient(match=None)).post("/results", data={"university_name": "zzz"})
+    assert resp.status_code == 400
+    assert b"No institution" in resp.data
+
+
+def test_openalex_down(client_with):
+    stub = StubClient(error=OpenAlexError("boom"))
+    resp = client_with(stub).post("/results", data={"university_name": "x", "institution_id": "I1"})
+    assert resp.status_code == 502
+
+
+def test_no_recent_publications(client_with):
+    stub = StubClient(rows=[(1990, 3)])
+    resp = client_with(stub).post("/results", data={"university_name": "Old", "institution_id": "I1"})
+    assert resp.status_code == 404

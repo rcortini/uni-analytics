@@ -18,3 +18,7 @@
   .suggestion-item:hover {
     background-color: #eee;
   }
+
+.error {
+  color: #b00020;
+}
