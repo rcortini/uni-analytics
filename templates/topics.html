@@ -10,12 +10,12 @@
   <p><a href="{{ url_for('index') }}">← Publications per year</a></p>
   <h1>Compare topic profiles</h1>
 
-  <form id="topics-form" class="controls">
+  <form id="topics-form" class="topics-controls">
     <div class="picker">
       <label for="institution-search">Institutions</label>
       <input type="text" id="institution-search" placeholder="Type a name and pick it" autocomplete="off">
       <div id="topics-suggestions" class="suggestions-box"></div>
-      <ul id="selected-institutions" class="chips" aria-label="Selected institutions"></ul>
+      <ul id="selected-institutions" class="topic-chips" aria-label="Selected institutions"></ul>
     </div>
     <div class="control-row">
       <label>Level
