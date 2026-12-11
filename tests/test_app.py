@@ -1,20 +1,94 @@
-import app as webapp
-from tests.test_topics import FakeClient
+import datetime
+
+import pytest
+
+import app as app_module
+from openalex import OpenAlexError
 
 
-def test_compare_page_renders(monkeypatch):
-    monkeypatch.setattr(webapp, "client", FakeClient())
-    c = webapp.app.test_client()
-    assert c.get("/compare").status_code == 200
-    resp = c.get("/compare?id=I1&name=Alpha&id=I2&name=Beta&level=field&from=2015&to=2024")
-    html = resp.get_data(as_text=True)
+class StubClient:
+    def __init__(self, match=None, rows=None, error=None):
+        self.match = match
+        self.rows = rows or []
+        self.error = error
+        self.searched = []
+
+    def find_institution(self, name):
+        if self.error:
+            raise self.error
+        self.searched.append(name)
+        return self.match
+
+    def publications_per_year(self, institution_id):
+        if self.error:
+            raise self.error
+        return self.rows
+
+
+@pytest.fixture
+def client_with(monkeypatch):
+    def factory(stub):
+        monkeypatch.setattr(app_module, "client", stub)
+        return app_module.app.test_client()
+
+    return factory
+
+
+def test_empty_submission_shows_form_error(client_with):
+    resp = client_with(StubClient()).post("/results", data={"university_name": "  ", "institution_id": ""})
+    assert resp.status_code == 400
+    assert b"Enter a university name" in resp.data
+
+
+def test_missing_fields_do_not_crash(client_with):
+    resp = client_with(StubClient()).post("/results", data={})
+    assert resp.status_code == 400
+
+
+def test_name_without_pick_uses_best_match(client_with):
+    stub = StubClient(match={"id": "I9", "display_name": "Uni of Test"}, rows=[(2010, 4), (2011, 6)])
+    resp = client_with(stub).post("/results", data={"university_name": "test", "institution_id": ""})
     assert resp.status_code == 200
-    assert "Physics and Astronomy" in html and "Alpha" in html
-    assert "7.00" in html  # Alpha's physics specialization vs the fake world
-    assert "data:image/png;base64," in html
+    assert stub.searched == ["test"]
+    assert b"Uni of Test" in resp.data
+    assert b"/api/institutions/I9/publications-per-year" in resp.data
 
 
-def test_compare_rejects_unknown_level(monkeypatch):
-    monkeypatch.setattr(webapp, "client", FakeClient())
-    html = webapp.app.test_client().get("/compare?id=I1&name=A&level=galaxy").get_data(as_text=True)
-    assert "Unknown level" in html
+def test_name_with_no_match(client_with):
+    resp = client_with(StubClient(match=None)).post("/results", data={"university_name": "zzz"})
+    assert resp.status_code == 400
+    assert b"No institution" in resp.data
+
+
+def test_openalex_down_during_name_lookup(client_with):
+    stub = StubClient(error=OpenAlexError("boom"))
+    resp = client_with(stub).post("/results", data={"university_name": "x"})
+    assert resp.status_code == 502
+
+
+def test_picked_institution_skips_lookup(client_with):
+    stub = StubClient()
+    resp = client_with(stub).post("/results", data={"university_name": "Uni", "institution_id": "https://openalex.org/I1"})
+    assert resp.status_code == 200
+    assert stub.searched == []
+
+
+def test_api_fills_missing_years_and_drops_current_year(client_with):
+    this_year = datetime.date.today().year
+    stub = StubClient(rows=[(1990, 7), (2001, 3), (2003, 5), (this_year, 99)])
+    data = client_with(stub).get("/api/institutions/I1/publications-per-year").get_json()
+    assert data["years"][0] == app_module.FIRST_YEAR
+    assert data["years"][-1] == this_year - 1
+    assert data["counts"][:4] == [0, 3, 0, 5]
+    assert 99 not in data["counts"] and 7 not in data["counts"]
+
+
+def test_api_rejects_bad_id(client_with):
+    resp = client_with(StubClient()).get("/api/institutions/None/publications-per-year")
+    assert resp.status_code == 400
+
+
+def test_api_openalex_down(client_with):
+    stub = StubClient(error=OpenAlexError("boom"))
+    resp = client_with(stub).get("/api/institutions/I1/publications-per-year")
+    assert resp.status_code == 502

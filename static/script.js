@@ -4,6 +4,8 @@ document.addEventListener("DOMContentLoaded", function() {
   
     input.addEventListener("input", async function() {
       const query = input.value;
+      // Typing again invalidates an earlier pick; the server will search the name instead.
+      document.getElementById("institution-id").value = "";
   
       if (query.length < 3) {
         suggestionsBox.style.display = "none";
@@ -11,7 +13,7 @@ document.addEventListener("DOMContentLoaded", function() {
       }
   
       // Fetch autocomplete suggestions from OpenAlex API
-      const response = await fetch(`https://api.openalex.org/autocomplete/institutions?q=${query}`);
+      const response = await fetch(`https://api.openalex.org/autocomplete/institutions?q=${encodeURIComponent(query)}`);
       const data = await response.json();
   
       // Clear previous suggestions
