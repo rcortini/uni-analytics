@@ -1,8 +1,9 @@
 import datetime
 
-from flask import Flask, jsonify, render_template, request
+from flask import Flask, jsonify, redirect, render_template, request, url_for
 
 import benchmark
+import publications
 from openalex import OpenAlexClient, OpenAlexError, normalize_institution_id
 from topics import BASELINES, DEFAULT_TYPES, LEVELS, NeedsApiKey, compare_institutions
 
@@ -46,9 +47,97 @@ def results():
             status=502,
         )
 
+    return redirect(url_for("institution_page", institution_id=institution_id))
+
+
+@app.route("/institutions/<institution_id>")
+def institution_page(institution_id):
+    short_id = normalize_institution_id(institution_id)
+    if short_id is None:
+        return render_form("That is not an OpenAlex institution id.", status=404)
     return render_template(
-        "results.html", institution_id=institution_id, university_name=university_name
+        "results.html",
+        institution_id=short_id,
+        work_types=publications.WORK_TYPES,
+        default_types=publications.DEFAULT_TYPES,
+        oa_statuses=publications.OA_STATUSES,
+        source_types=publications.SOURCE_TYPES,
+        first_year=publications.FIRST_YEAR,
+        last_year=datetime.date.today().year - 1,
     )
+
+
+@app.route("/api/institutions/<institution_id>/profile")
+def api_profile(institution_id):
+    """Metrics and breakdowns for one institution; filters as in ``publications.FILTERS``."""
+    short_id = normalize_institution_id(institution_id)
+    if short_id is None:
+        return jsonify(error="Not an OpenAlex institution id."), 400
+    try:
+        parsed = publications.parse_filters(request.args, short_id)
+    except publications.FilterError as exc:
+        return jsonify(error=str(exc)), 400
+    try:
+        result = publications.institution_profile(client, parsed)
+        known = {
+            "field": {r["id"]: r["name"] for r in result["breakdowns"]["topics"]["rows"]},
+            "country": {r["id"]: r["name"] for r in result["breakdowns"]["countries"]},
+            "lang": {r["id"]: r["name"] for r in result["breakdowns"]["languages"]},
+            "sdg": {r["id"]: r["name"] for r in result["breakdowns"]["sdgs"]},
+        }
+        result["filter_labels"] = publications.filter_labels(client, parsed, known)
+    except OpenAlexError as exc:
+        app.logger.warning("OpenAlex error: %s", exc)
+        return jsonify(error=exc.hint), 502
+    return jsonify(result)
+
+
+AUTOCOMPLETE = {
+    "topic": "topics", "subfield": "subfields", "source": "sources",
+    "funder": "funders", "keyword": "keywords", "partner": "institutions",
+}
+LISTS = {"domain": "domains", "field": "fields", "sdg": "sdgs", "country": "countries",
+         "lang": "languages", "license": "licenses"}
+
+
+@app.route("/api/autocomplete/<kind>")
+def api_autocomplete(kind):
+    """Suggestions for a filter: ``kind`` is a parameter name from ``publications.FILTERS``."""
+    q = request.args.get("q", "").strip()
+    if kind not in AUTOCOMPLETE:
+        return jsonify(error="No suggestions for this filter."), 404
+    if len(q) < 2:
+        return jsonify(results=[])
+    try:
+        data = client.get(f"autocomplete/{AUTOCOMPLETE[kind]}", q=q)
+    except OpenAlexError as exc:
+        return jsonify(error=exc.hint), 502
+    return jsonify(results=[
+        {"id": publications.short_key(r["id"]), "name": r["display_name"], "hint": r.get("hint")}
+        for r in data.get("results", [])[:10]
+    ])
+
+
+@app.route("/api/filter-options")
+def api_filter_options():
+    """Short fixed lists (domains, fields, SDGs, countries, languages, licences) for filter menus."""
+    out = {}
+    try:
+        for kind, entity in LISTS.items():
+            rows, page = [], 1
+            while True:
+                data = client.get(entity, per_page=200, page=page, select="id,display_name")
+                rows += data.get("results", [])
+                if len(rows) >= (data.get("meta", {}).get("count") or 0) or not data.get("results"):
+                    break
+                page += 1
+            out[kind] = sorted(
+                ({"id": publications.short_key(r["id"]), "name": r["display_name"]} for r in rows),
+                key=lambda r: r["name"].lower(),
+            )
+    except OpenAlexError as exc:
+        return jsonify(error=exc.hint), 502
+    return jsonify(out)
 
 
 @app.route("/api/institutions/<institution_id>/publications-per-year")

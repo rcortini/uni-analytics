@@ -72,6 +72,29 @@ endpoints and drawing them on one chart.
 The autocomplete box still asks OpenAlex directly from the browser, which uses
 the visitor's own keyless allowance.
 
+## Publications page
+
+`/institutions/<id>` (reached from the home page search) shows one
+institution's output from `/api/institutions/<id>/profile`, built in
+`publications.py` from about 25 cached OpenAlex requests:
+
+- headline shares: open access, top 10% / top 1% cited (field- and
+  year-normalised percentile), FWCI above 1, international co-authors,
+  industry co-authors, corresponding author at the institution, cited at
+  least once, and the median citation count
+- works, open-access share and top-10% share per year
+- breakdowns by field (drilling down to subfield and topic), work type, OA
+  status, co-author sector and country, partner institution, venue and venue
+  type, funder, SDG, keyword, language and licence, plus the 10 most cited works
+
+Filters live in the page URL, so a filtered view can be bookmarked or shared:
+`from`, `to`, `types` (comma list or `all`; default article, review, book,
+book-chapter), `oa`, `source_type`, `impact` (`fwci`, `top10`, `top1`), the
+flags `intl`, `industry`, `lead`, `children`, `noretracted`, and id lists
+`domain`, `field`, `subfield`, `topic`, `keyword`, `sdg`, `country`,
+`partner`, `source`, `funder`, `lang`, `license`. Prefix an id with `-` to
+exclude it. Every value is validated before it becomes an OpenAlex filter.
+
 ## Topic profiles and specialization
 
 `/topics` lets you pick several institutions and compares where their works
@@ -122,5 +145,5 @@ The tests do not call OpenAlex.
 - `app.py`: Flask pages and JSON API
 - `openalex.py`: OpenAlex client (API key, retries, disk cache)
 - `topics.py`: topic profiles, shares and specialization; also a CLI
-- `templates/`, `static/`: pages, autocomplete (`script.js`), charts (`charts.js`), topic comparison (`topics.js`), styles
+- `templates/`, `static/`: pages, autocomplete (`script.js`), the publications page (`publications.js`), topic comparison (`topics.js`), styles
 - `tests/`: pytest suite

@@ -48,10 +48,9 @@ def test_missing_fields_do_not_crash(client_with):
 def test_name_without_pick_uses_best_match(client_with):
     stub = StubClient(match={"id": "I9", "display_name": "Uni of Test"}, rows=[(2010, 4), (2011, 6)])
     resp = client_with(stub).post("/results", data={"university_name": "test", "institution_id": ""})
-    assert resp.status_code == 200
+    assert resp.status_code == 302
     assert stub.searched == ["test"]
-    assert b"Uni of Test" in resp.data
-    assert b"/api/institutions/I9/publications-per-year" in resp.data
+    assert resp.headers["Location"].endswith("/institutions/I9")
 
 
 def test_name_with_no_match(client_with):
@@ -69,8 +68,15 @@ def test_openalex_down_during_name_lookup(client_with):
 def test_picked_institution_skips_lookup(client_with):
     stub = StubClient()
     resp = client_with(stub).post("/results", data={"university_name": "Uni", "institution_id": "https://openalex.org/I1"})
-    assert resp.status_code == 200
+    assert resp.status_code == 302
+    assert resp.headers["Location"].endswith("/institutions/I1")
     assert stub.searched == []
+
+
+def test_institution_page_renders(client_with):
+    resp = client_with(StubClient()).get("/institutions/I1")
+    assert resp.status_code == 200 and b"publications.js" in resp.data
+    assert client_with(StubClient()).get("/institutions/nope").status_code == 404
 
 
 def test_api_fills_missing_years_and_drops_current_year(client_with):

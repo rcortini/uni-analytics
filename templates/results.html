@@ -1,29 +1,132 @@
 {% extends "base.html" %}
-{% block title %}{{ university_name }}{% endblock %}
+{% block title %}Publications{% endblock %}
 {% block content %}
   <p class="crumb"><a href="{{ url_for('index') }}">← Search another institution</a></p>
-  <h1 class="page-title">{{ university_name }}</h1>
-  <p class="page-sub">Publications per year</p>
+  <h1 class="page-title" id="inst-name">Loading…</h1>
+  <p class="page-sub" id="inst-meta">Publications, impact and collaboration from OpenAlex</p>
 
-  <figure class="card viz-root" id="publications"
-          data-src="{{ url_for('api_publications_per_year', institution_id=institution_id) }}"
-          data-label="{{ university_name }}">
-    <div class="card-head"><span>Works per year</span></div>
-    <div class="card-body">
-      <p class="chart-status" role="status">Loading data from OpenAlex…</p>
-      <div class="chart-box" hidden><canvas aria-label="Line chart of publications per year for {{ university_name }}" role="img"></canvas></div>
-      <figcaption>Works in OpenAlex affiliated with this institution. The current year is left out because it is incomplete.</figcaption>
-      <details class="chart-table" hidden>
-        <summary>Show as table</summary>
-        <table>
-          <thead><tr><th scope="col">Year</th><th scope="col">Publications</th></tr></thead>
-          <tbody></tbody>
-        </table>
+  <div id="pub-root" data-institution="{{ institution_id }}"
+       data-src="{{ url_for('api_profile', institution_id=institution_id) }}"
+       data-autocomplete="{{ url_for('api_autocomplete', kind='KIND') }}"
+       data-options="{{ url_for('api_filter_options') }}"
+       data-default-types="{{ default_types|join(',') }}"
+       data-first-year="{{ first_year }}" data-last-year="{{ last_year }}">
+
+  <form class="card filterbar" id="pub-filters" autocomplete="off">
+    <div class="filterbar-row">
+      <label class="pill-field">From <input type="number" name="from" class="year" min="1800" max="{{ last_year + 1 }}" value="{{ first_year }}"></label>
+      <label class="pill-field">To <input type="number" name="to" class="year" min="1800" max="{{ last_year + 1 }}" value="{{ last_year }}"></label>
+
+      <details class="dropdown" data-list="types">
+        <summary class="btn">Work type <span class="count-badge"></span></summary>
+        <div class="dropdown-panel">
+          <p class="dropdown-actions"><button type="button" class="link-btn" data-preset="default">Scholarly (default)</button>
+            <button type="button" class="link-btn" data-preset="all">All types</button></p>
+          {% for t in work_types %}<label><input type="checkbox" value="{{ t }}"> {{ t }}</label>{% endfor %}
+        </div>
       </details>
+
+      <details class="dropdown" data-list="oa">
+        <summary class="btn">Open access <span class="count-badge"></span></summary>
+        <div class="dropdown-panel">
+          {% for s in oa_statuses %}<label><input type="checkbox" value="{{ s }}"> <span class="oa-key" style="background: var(--oa-{{ s }})"></span>{{ s }}</label>{% endfor %}
+        </div>
+      </details>
+
+      <details class="dropdown" data-list="source_type">
+        <summary class="btn">Venue type <span class="count-badge"></span></summary>
+        <div class="dropdown-panel">
+          {% for s in source_types %}<label><input type="checkbox" value="{{ s }}"> {{ s }}</label>{% endfor %}
+        </div>
+      </details>
+
+      <label class="pill-field">Impact
+        <select name="impact">
+          <option value="">all works</option>
+          <option value="fwci">FWCI above 1</option>
+          <option value="top10">top 10% cited</option>
+          <option value="top1">top 1% cited</option>
+        </select>
+      </label>
     </div>
-  </figure>
+
+    <div class="filterbar-row toggles">
+      <label><input type="checkbox" name="intl"> international co-authors</label>
+      <label><input type="checkbox" name="industry"> industry co-authors</label>
+      <label><input type="checkbox" name="lead"> corresponding author here</label>
+      <label><input type="checkbox" name="children"> include child institutions</label>
+      <label><input type="checkbox" name="noretracted"> leave out retracted</label>
+    </div>
+
+    <div class="filterbar-row add-filter">
+      <label class="pill-field">Add filter
+        <select id="add-kind">
+          <option value="domain">Domain</option>
+          <option value="field" selected>Field</option>
+          <option value="subfield">Subfield</option>
+          <option value="topic">Topic</option>
+          <option value="keyword">Keyword</option>
+          <option value="sdg">Sustainable Development Goal</option>
+          <option value="country">Co-author country</option>
+          <option value="partner">Partner institution</option>
+          <option value="source">Venue (journal, repository…)</option>
+          <option value="funder">Funder</option>
+          <option value="lang">Language</option>
+          <option value="license">Licence</option>
+        </select>
+      </label>
+      <div class="add-filter-search">
+        <input type="text" id="add-query" placeholder="Type to search" aria-label="Search filter values">
+        <div id="add-suggestions" class="suggestions-box" role="listbox"></div>
+      </div>
+      <label class="pill-field"><input type="checkbox" id="add-exclude"> exclude</label>
+    </div>
+
+    <div class="filterbar-row" id="active-row" hidden>
+      <ul class="chips" id="active-chips" aria-label="Active filters"></ul>
+      <button type="button" class="link-btn" id="clear-filters">Clear filters</button>
+    </div>
+  </form>
+
+  <p class="status" id="pub-status" role="status">Loading data from OpenAlex…</p>
+
+  <section id="pub-output" class="viz-root" hidden>
+    <div class="kpis" id="kpis"></div>
+    <p class="note" id="all-time"></p>
+
+    <div class="charts">
+      <figure class="card">
+        <div class="card-head"><span>Works per year</span></div>
+        <div class="card-body chart-box"><canvas id="chart-works" role="img" aria-label="Line chart of works per year"></canvas></div>
+      </figure>
+      <figure class="card">
+        <div class="card-head"><span>Open access and top 10% share per year</span></div>
+        <div class="card-body chart-box"><canvas id="chart-shares" role="img" aria-label="Line chart of open access share and top 10% cited share per year"></canvas></div>
+      </figure>
+    </div>
+    <details class="chart-table card-note">
+      <summary>Show yearly numbers as a table</summary>
+      <div class="table-scroll"><table class="summary" id="year-table"></table></div>
+    </details>
+
+    <p class="note">Click a row below to keep only those works; use <strong>−</strong> to leave them out.</p>
+    <div class="facets" id="facets"></div>
+
+    <h2>Most cited works</h2>
+    <div class="card table-scroll"><table class="summary works-table" id="top-works"></table></div>
+
+    <p class="note">
+      Shares are out of all works that match the filters, counted fully for every co-authoring institution.
+      Top 10% and top 1% use OpenAlex's citation percentile, which is normalised by field and year; a few of the newest
+      works have no percentile yet, so these shares are slightly conservative. FWCI is the field-weighted citation impact
+      (1 = world average). OpenAlex cannot average FWCI or sum citations over a filter, so impact is shown as shares.
+      The median is read from OpenAlex's citation histogram. Topic breakdowns use each work's primary topic.
+      The all-time line comes from the institution's OpenAlex record and ignores the filters.
+    </p>
+  </section>
+  </div>
 {% endblock %}
 {% block scripts %}
   <script src="{{ url_for('static', filename='vendor/chart.umd.min.js') }}"></script>
-  <script src="{{ url_for('static', filename='charts.js') }}"></script>
+  <script src="{{ url_for('static', filename='publications.js') }}"></script>
 {% endblock %}
