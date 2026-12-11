@@ -12,15 +12,21 @@ from datetime import date
 
 MAX_INSTITUTIONS = 6
 
+# Same default as topics.py: count scholarly output only. Without it, bulk
+# deposits distort counts (e.g. ~435k ENCODE datasets attributed to U. Michigan).
+DEFAULT_TYPES = ("article", "review", "book", "book-chapter")
+
 
 def _group_counts(client, filter_str, group_by):
     data = client.get("works", filter=filter_str, group_by=group_by)
     return {g["key"]: g["count"] for g in data.get("group_by", [])}
 
 
-def institution_stats(client, inst_id, year_from, year_to):
+def institution_stats(client, inst_id, year_from, year_to, work_types=DEFAULT_TYPES):
     years = f"publication_year:{year_from}-{year_to}"
     base = f"institutions.id:{inst_id},{years}"
+    if work_types:
+        base += ",type:" + "|".join(work_types)
 
     entity = client.get(
         f"institutions/{inst_id}",
@@ -75,7 +81,7 @@ def institution_stats(client, inst_id, year_from, year_to):
     }
 
 
-def compare(client, ids, year_from=None, year_to=None):
+def compare(client, ids, year_from=None, year_to=None, work_types=DEFAULT_TYPES):
     """``client`` is an ``openalex.OpenAlexClient`` (anything with ``get(path, **params)``)."""
     # Default to the last complete year: the current year is always partial.
     year_to = year_to or date.today().year - 1
@@ -83,5 +89,10 @@ def compare(client, ids, year_from=None, year_to=None):
     if year_from > year_to:
         year_from, year_to = year_to, year_from
     with ThreadPoolExecutor(max_workers=MAX_INSTITUTIONS) as pool:
-        results = list(pool.map(lambda i: institution_stats(client, i, year_from, year_to), ids))
-    return {"year_from": year_from, "year_to": year_to, "institutions": results}
+        results = list(pool.map(lambda i: institution_stats(client, i, year_from, year_to, work_types), ids))
+    return {
+        "year_from": year_from,
+        "year_to": year_to,
+        "work_types": list(work_types) if work_types else None,
+        "institutions": results,
+    }

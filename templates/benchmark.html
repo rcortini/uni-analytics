@@ -2,12 +2,12 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <title>Compare institutions</title>
+  <title>Benchmark institutions</title>
   <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
   <script src="{{ url_for('static', filename='vendor/chart.umd.min.js') }}"></script>
 </head>
 <body class="compare-page">
-  <h1>Compare institutions</h1>
+  <h1>Benchmark institutions</h1>
   <p><a href="{{ url_for('index') }}">&larr; Single institution</a></p>
 
   <section class="picker">
@@ -38,9 +38,11 @@
     <p class="hint">
       Citations received per year come from OpenAlex <code>counts_by_year</code>, which only covers roughly the last 15 years;
       earlier years are left blank. Counts for the most recent year are still growing as OpenAlex indexes new works.
+      Publication counts and open-access figures include articles, reviews, books and book chapters only.
+      The "all time" totals, h-index and citations per year come from OpenAlex's institution record and cover every work type.
     </p>
   </section>
 
-  <script src="{{ url_for('static', filename='compare.js') }}"></script>
+  <script src="{{ url_for('static', filename='benchmark.js') }}"></script>
 </body>
 </html>

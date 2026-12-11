@@ -168,7 +168,7 @@ document.addEventListener("DOMContentLoaded", () => {
     statusEl.textContent = "Loading from OpenAlex…";
     const params = new URLSearchParams({ ids: selected.map((s) => s.id).join(","), from: yearFrom.value, to: yearTo.value });
     try {
-      const resp = await fetch(`/api/compare?${params}`);
+      const resp = await fetch(`/api/benchmark?${params}`);
       const data = await resp.json();
       if (!resp.ok) throw new Error(data.error || resp.statusText);
       data.year_list = data.institutions.length ? data.institutions[0].years : [];

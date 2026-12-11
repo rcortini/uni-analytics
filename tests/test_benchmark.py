@@ -1,7 +1,7 @@
 import pytest
 
 import app as app_module
-import openalex_compare
+import benchmark
 from openalex import OpenAlexError
 
 # Response shapes copied from live OpenAlex answers (Dec 2026).
@@ -41,7 +41,7 @@ class FakeClient:
 
 
 def test_compare_builds_series():
-    out = openalex_compare.compare(FakeClient(), ["I40120149"], 2010, 2021)
+    out = benchmark.compare(FakeClient(), ["I40120149"], 2010, 2021)
     inst = out["institutions"][0]
     assert inst["years"] == list(range(2010, 2022))
     assert inst["publications"][inst["years"].index(2020)] == 100
@@ -58,7 +58,7 @@ def test_compare_builds_series():
 
 
 def test_compare_swaps_reversed_years():
-    out = openalex_compare.compare(FakeClient(), ["I1"], 2020, 2018)
+    out = benchmark.compare(FakeClient(), ["I1"], 2020, 2018)
     assert (out["year_from"], out["year_to"]) == (2018, 2020)
 
 
@@ -72,21 +72,36 @@ def api(monkeypatch):
 
 
 def test_api_compare_ok_dedupes_and_normalizes(api):
-    resp = api(FakeClient()).get("/api/compare?ids=https://openalex.org/I40120149,i40120149,I5&from=2018&to=2020")
+    resp = api(FakeClient()).get("/api/benchmark?ids=https://openalex.org/I40120149,i40120149,I5&from=2018&to=2020")
     assert resp.status_code == 200
     assert [i["id"] for i in resp.get_json()["institutions"]] == ["I40120149", "I5"]
 
 
 @pytest.mark.parametrize("query", ["", "?ids=bad", "?ids=I1&from=x", "?ids=" + ",".join(f"I{n}" for n in range(1, 8))])
 def test_api_compare_rejects_bad_input(api, query):
-    assert api(FakeClient()).get("/api/compare" + query).status_code == 400
+    assert api(FakeClient()).get("/api/benchmark" + query).status_code == 400
 
 
 def test_api_compare_openalex_down(api):
-    assert api(FakeClient(error=OpenAlexError("down"))).get("/api/compare?ids=I1").status_code == 502
+    assert api(FakeClient(error=OpenAlexError("down"))).get("/api/benchmark?ids=I1").status_code == 502
 
 
 def test_compare_page_renders(api):
-    resp = api(FakeClient()).get("/compare")
+    resp = api(FakeClient()).get("/benchmark")
     assert resp.status_code == 200
     assert b"vendor/chart.umd.min.js" in resp.data
+
+
+def test_type_filter_default_and_all():
+    fake = FakeClient()
+    benchmark.compare(fake, ["I1"], 2020, 2020)
+    work_filters = [p["filter"] for path, p in fake.calls if path == "works"]
+    assert all("type:article|review|book|book-chapter" in f for f in work_filters)
+    fake = FakeClient()
+    benchmark.compare(fake, ["I1"], 2020, 2020, work_types=None)
+    assert all("type:" not in p["filter"] for path, p in fake.calls if path == "works")
+
+
+def test_api_types_all(api):
+    fake = FakeClient()
+    assert api(fake).get("/api/benchmark?ids=I1&types=all").get_json()["work_types"] is None
