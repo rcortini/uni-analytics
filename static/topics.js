@@ -6,9 +6,9 @@ const SERIES = 8;          // categorical slots; more institutions are refused b
 const ROWS = 30;           // heatmap rows shown before "Show all rows"
 const BAR_CATEGORIES = 10;
 
-const form = document.getElementById("compare-form");
+const form = document.getElementById("topics-form");
 const search = document.getElementById("institution-search");
-const box = document.getElementById("compare-suggestions");
+const box = document.getElementById("topics-suggestions");
 const chips = document.getElementById("selected-institutions");
 const statusEl = document.getElementById("topics-status");
 const output = document.getElementById("topics-output");

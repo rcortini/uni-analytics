@@ -99,8 +99,8 @@ def test_api_openalex_down(client_with):
 from test_topics import FakeClient  # noqa: E402
 
 
-def test_compare_page_renders(client_with):
-    resp = client_with(FakeClient()).get("/compare")
+def test_topics_page_renders(client_with):
+    resp = client_with(FakeClient()).get("/topics")
     assert resp.status_code == 200 and b"topics.js" in resp.data
 
 

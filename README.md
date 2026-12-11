@@ -61,7 +61,7 @@ the visitor's own keyless allowance.
 
 ## Topic profiles and specialization
 
-`/compare` lets you pick several institutions and compares where their works
+`/topics` lets you pick several institutions and compares where their works
 sit in the OpenAlex topic hierarchy (domain, field, subfield or topic, from
 each work's `primary_topic`). The JSON behind it is
 `/api/topics?id=I27837315&id=I63966007&level=field&from=2015&to=2024`.

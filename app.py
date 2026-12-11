@@ -72,10 +72,10 @@ def api_publications_per_year(institution_id):
     )
 
 
-@app.route("/compare")
-def compare():
+@app.route("/topics")
+def topics_page():
     return render_template(
-        "compare.html", levels=list(LEVELS), default_types=", ".join(DEFAULT_TYPES)
+        "topics.html", levels=list(LEVELS), default_types=", ".join(DEFAULT_TYPES)
     )
 
 
