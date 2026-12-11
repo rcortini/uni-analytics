@@ -7,57 +7,29 @@ Per institution we make four requests:
   * open-access works grouped by publication_year -> OA share per year
   * works grouped by open_access.oa_status       -> OA type breakdown
 """
-import os
-import re
 from concurrent.futures import ThreadPoolExecutor
 from datetime import date
 
-import requests
-
-OPENALEX = "https://api.openalex.org"
 MAX_INSTITUTIONS = 6
-_ID_RE = re.compile(r"^I\d+$")
-
-# OpenAlex now meters keyless traffic against a small budget shared per IP.
-# Set OPENALEX_API_KEY to use your own (free) key.
-API_KEY = os.environ.get("OPENALEX_API_KEY")
-
-_session = requests.Session()
 
 
-def normalize_id(raw):
-    """Accept 'I123' or 'https://openalex.org/I123'; return 'I123' or None."""
-    if not raw:
-        return None
-    short = raw.strip().rstrip("/").split("/")[-1].upper()
-    return short if _ID_RE.match(short) else None
-
-
-def _get(path, **params):
-    if API_KEY:
-        params["api_key"] = API_KEY
-    resp = _session.get(f"{OPENALEX}{path}", params=params, timeout=30)
-    resp.raise_for_status()
-    return resp.json()
-
-
-def _group_counts(filter_str, group_by):
-    data = _get("/works", filter=filter_str, group_by=group_by)
+def _group_counts(client, filter_str, group_by):
+    data = client.get("works", filter=filter_str, group_by=group_by)
     return {g["key"]: g["count"] for g in data.get("group_by", [])}
 
 
-def institution_stats(inst_id, year_from, year_to):
+def institution_stats(client, inst_id, year_from, year_to):
     years = f"publication_year:{year_from}-{year_to}"
     base = f"institutions.id:{inst_id},{years}"
 
-    entity = _get(
-        f"/institutions/{inst_id}",
+    entity = client.get(
+        f"institutions/{inst_id}",
         select="id,display_name,country_code,type,works_count,cited_by_count,"
                "counts_by_year,summary_stats",
     )
-    pubs = _group_counts(base, "publication_year")
-    oa = _group_counts(f"{base},is_oa:true", "publication_year")
-    oa_status = _group_counts(base, "open_access.oa_status")
+    pubs = _group_counts(client, base, "publication_year")
+    oa = _group_counts(client, f"{base},is_oa:true", "publication_year")
+    oa_status = _group_counts(client, base, "open_access.oa_status")
 
     year_list = list(range(year_from, year_to + 1))
     pubs_series = [pubs.get(str(y), 0) for y in year_list]
@@ -103,12 +75,13 @@ def institution_stats(inst_id, year_from, year_to):
     }
 
 
-def compare(ids, year_from=None, year_to=None):
+def compare(client, ids, year_from=None, year_to=None):
+    """``client`` is an ``openalex.OpenAlexClient`` (anything with ``get(path, **params)``)."""
     # Default to the last complete year: the current year is always partial.
     year_to = year_to or date.today().year - 1
     year_from = year_from or 2000
     if year_from > year_to:
         year_from, year_to = year_to, year_from
     with ThreadPoolExecutor(max_workers=MAX_INSTITUTIONS) as pool:
-        results = list(pool.map(lambda i: institution_stats(i, year_from, year_to), ids))
+        results = list(pool.map(lambda i: institution_stats(client, i, year_from, year_to), ids))
     return {"year_from": year_from, "year_to": year_to, "institutions": results}

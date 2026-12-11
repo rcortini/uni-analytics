@@ -7,9 +7,12 @@
 </head>
 <body>
   <h1>Find University Publications</h1>
+  {% if error %}
+  <p class="error" role="alert">{{ error }}</p>
+  {% endif %}
   <form action="/results" method="POST">
     <!-- Input box for university name -->
-    <input type="text" id="university-name" name="university_name" placeholder="Enter university name" autocomplete="off" required>
+    <input type="text" id="university-name" name="university_name" placeholder="Enter university name" autocomplete="off" value="{{ university_name or '' }}" required>
     
     <!-- Hidden input to store the selected institution ID -->
     <input type="hidden" name="institution_id" id="institution-id">

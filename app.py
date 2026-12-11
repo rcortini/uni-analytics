@@ -1,72 +1,106 @@
-from flask import Flask, render_template, request, redirect, url_for, jsonify
-import requests
-import pandas as pd
-import matplotlib.pyplot as plt
-import io
-import base64
+import datetime
+
+from flask import Flask, jsonify, render_template, request
 
 import openalex_compare
+from openalex import OpenAlexClient, OpenAlexError, normalize_institution_id
 
 app = Flask(__name__)
+client = OpenAlexClient()
 
-@app.route('/')
+FIRST_YEAR = 2000
+
+
+def render_form(error, university_name="", status=400):
+    return render_template("index.html", error=error, university_name=university_name), status
+
+
+@app.route("/")
 def index():
-    return render_template('index.html')
+    return render_template("index.html")
 
-@app.route('/results', methods=['POST'])
+
+@app.route("/results", methods=["POST"])
 def results():
-    # Get the university name from the form
-    university_name = request.form['university_name']
-    institution_id = request.form.get('institution_id')
-    print(f'institution_id:{institution_id}')
-    
-    # Get publications count over time
-    publications_url = f'https://api.openalex.org/works?filter=institutions.id:{institution_id}&group_by=publication_year'
-    publications_data = requests.get(publications_url).json()
-    publications_data = pd.DataFrame(publications_data['group_by']).astype({'key':int}).sort_values(by='key')
+    university_name = request.form.get("university_name", "").strip()
+    institution_id = normalize_institution_id(request.form.get("institution_id", ""))
 
-    # Create a plot
-    fig, ax = plt.subplots()
-    ax.plot(publications_data['key'], publications_data['count'], marker='o')
-    ax.set_title(f'Publications Over Time for {university_name}')
-    ax.set_xlabel('Year')
-    ax.set_ylabel('Number of Publications')
-    ax.set_xlim(2000, 2023)
+    if not university_name and not institution_id:
+        return render_form("Enter a university name and pick it from the list.")
 
-    # Save plot to a string buffer
-    buffer = io.BytesIO()
-    plt.savefig(buffer, format='png')
-    buffer.seek(0)
-    plot_data = base64.b64encode(buffer.getvalue()).decode('utf8')
-    buffer.close()
+    try:
+        # The name was typed but no suggestion was picked: use the best match.
+        if institution_id is None:
+            match = client.find_institution(university_name)
+            if match is None:
+                return render_form(
+                    f"No institution in OpenAlex matches “{university_name}”.", university_name
+                )
+            institution_id, university_name = match["id"], match["display_name"]
+    except OpenAlexError as exc:
+        app.logger.warning("OpenAlex error: %s", exc)
+        return render_form(
+            "OpenAlex could not be reached right now. Try again in a minute.",
+            university_name,
+            status=502,
+        )
 
-    return render_template('results.html', plot_data=plot_data, university_name=university_name)
+    return render_template(
+        "results.html", institution_id=institution_id, university_name=university_name
+    )
 
-@app.route('/compare')
+
+@app.route("/api/institutions/<institution_id>/publications-per-year")
+def api_publications_per_year(institution_id):
+    short_id = normalize_institution_id(institution_id)
+    if short_id is None:
+        return jsonify(error="Not an OpenAlex institution id."), 400
+    try:
+        rows = client.publications_per_year(short_id)
+    except OpenAlexError as exc:
+        app.logger.warning("OpenAlex error: %s", exc)
+        return jsonify(error="OpenAlex could not be reached right now."), 502
+
+    last_year = datetime.date.today().year - 1  # the current year is still incomplete
+    counts_by_year = dict(rows)
+    # OpenAlex leaves out years with no works, so fill the whole range with zeros.
+    years = list(range(FIRST_YEAR, last_year + 1))
+    return jsonify(
+        institution_id=short_id,
+        years=years,
+        counts=[counts_by_year.get(year, 0) for year in years],
+    )
+
+
+@app.route("/compare")
 def compare_page():
-    return render_template('compare.html', max_institutions=openalex_compare.MAX_INSTITUTIONS)
+    return render_template("compare.html", max_institutions=openalex_compare.MAX_INSTITUTIONS)
 
-@app.route('/api/compare')
-def compare_api():
-    raw_ids = [i for i in request.args.get('ids', '').split(',') if i.strip()]
+
+@app.route("/api/compare")
+def api_compare():
     ids = []
-    for raw in raw_ids:
-        inst_id = openalex_compare.normalize_id(raw)
-        if inst_id is None:
-            return jsonify(error=f'Invalid OpenAlex institution id: {raw}'), 400
-        if inst_id not in ids:
-            ids.append(inst_id)
+    for raw in request.args.get("ids", "").split(","):
+        if not raw.strip():
+            continue
+        short_id = normalize_institution_id(raw)
+        if short_id is None:
+            return jsonify(error=f"Not an OpenAlex institution id: {raw}"), 400
+        if short_id not in ids:
+            ids.append(short_id)
     if not 1 <= len(ids) <= openalex_compare.MAX_INSTITUTIONS:
-        return jsonify(error=f'Pick between 1 and {openalex_compare.MAX_INSTITUTIONS} institutions'), 400
+        return jsonify(error=f"Pick between 1 and {openalex_compare.MAX_INSTITUTIONS} institutions."), 400
     try:
-        year_from = int(request.args['from']) if request.args.get('from') else None
-        year_to = int(request.args['to']) if request.args.get('to') else None
+        year_from = int(request.args["from"]) if request.args.get("from") else FIRST_YEAR
+        year_to = int(request.args["to"]) if request.args.get("to") else None
     except ValueError:
-        return jsonify(error='Years must be integers'), 400
+        return jsonify(error="Years must be whole numbers."), 400
     try:
-        return jsonify(openalex_compare.compare(ids, year_from, year_to))
-    except requests.RequestException as exc:
-        return jsonify(error=f'OpenAlex request failed: {exc}'), 502
+        return jsonify(openalex_compare.compare(client, ids, year_from, year_to))
+    except OpenAlexError as exc:
+        app.logger.warning("OpenAlex error: %s", exc)
+        return jsonify(error="OpenAlex could not be reached right now."), 502
 
-if __name__ == '__main__':
-    app.run(debug=True) 
+
+if __name__ == "__main__":
+    app.run(debug=True)
