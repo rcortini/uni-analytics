@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Compare institutions</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.js"></script>
+</head>
+<body class="compare-page">
+  <h1>Compare institutions</h1>
+  <p><a href="{{ url_for('index') }}">&larr; Single institution</a></p>
+
+  <section class="picker">
+    <div class="search-wrap">
+      <input type="text" id="compare-search" placeholder="Add an institution (type 3+ letters)" autocomplete="off">
+      <div id="compare-suggestions" class="suggestions-box"></div>
+    </div>
+    <ul id="selected-list" class="chips"></ul>
+    <div class="controls">
+      <label>From <input type="number" id="year-from" value="2000" min="1900" max="2100"></label>
+      <label>To <input type="number" id="year-to" min="1900" max="2100"></label>
+      <button id="compare-btn" disabled>Compare</button>
+      <span id="status" class="status"></span>
+    </div>
+    <p class="hint">Up to <span id="max-n">{{ max_institutions }}</span> institutions. Data: OpenAlex.</p>
+  </section>
+
+  <section id="results" hidden>
+    <h2>Summary</h2>
+    <table id="summary-table" class="summary"></table>
+
+    <div class="charts">
+      <figure><figcaption>Publications per year</figcaption><canvas id="chart-pubs"></canvas></figure>
+      <figure><figcaption>Open-access share of publications</figcaption><canvas id="chart-oa"></canvas></figure>
+      <figure><figcaption>Citations received per year (all works)</figcaption><canvas id="chart-cites"></canvas></figure>
+      <figure><figcaption>Open-access type breakdown (selected years)</figcaption><canvas id="chart-oa-status"></canvas></figure>
+    </div>
+    <p class="hint">
+      Citations received per year come from OpenAlex <code>counts_by_year</code>, which only covers roughly the last 15 years;
+      earlier years are left blank. Counts for the most recent year are still growing as OpenAlex indexes new works.
+    </p>
+  </section>
+
+  <script src="{{ url_for('static', filename='compare.js') }}"></script>
+</body>
+</html>
