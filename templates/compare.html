@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Compare topic profiles</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <h1>Compare topic profiles</h1>
+  <p><a href="{{ url_for('index') }}">Publications over time</a></p>
+
+  <form method="GET" action="{{ url_for('compare') }}" id="compare-form">
+    <div class="picker">
+      <input type="text" id="institution-search" placeholder="Add an institution" autocomplete="off">
+      <div id="compare-suggestions" class="suggestions-box"></div>
+    </div>
+    <ul id="selected-institutions" class="chips">
+      {% for id, name in selected %}
+      <li class="chip" data-id="{{ id }}">{{ name or id }}
+        <input type="hidden" name="id" value="{{ id }}">
+        <input type="hidden" name="name" value="{{ name }}">
+        <button type="button" class="remove" aria-label="Remove">&times;</button>
+      </li>
+      {% endfor %}
+    </ul>
+
+    <label>Level
+      <select name="level">
+        {% for l in levels %}<option value="{{ l }}" {% if l == level %}selected{% endif %}>{{ l }}</option>{% endfor %}
+      </select>
+    </label>
+    <label>Baseline
+      <select name="baseline">
+        <option value="world" {% if baseline == 'world' %}selected{% endif %}>all of OpenAlex</option>
+        <option value="group" {% if baseline == 'group' %}selected{% endif %}>the selected institutions</option>
+      </select>
+    </label>
+    <label>From <input type="number" name="from" value="{{ year_from or '' }}" min="1900" max="2100" class="year"></label>
+    <label>To <input type="number" name="to" value="{{ year_to or '' }}" min="1900" max="2100" class="year"></label>
+    <label>Rows <input type="number" name="top" value="{{ top }}" min="1" class="year"></label>
+    <button type="submit">Compare</button>
+  </form>
+
+  {% if error %}<p class="error">{{ error }}</p>{% endif %}
+
+  {% if result %}
+  <h2>Specialization heatmap</h2>
+  <img src="data:image/png;base64,{{ result.heatmap }}" alt="Specialization heatmap">
+
+  <h2>Shares and specialization index</h2>
+  <p class="note">Share = the institution's works in the category / its classified works (primary topic only, full counting).
+    SI = share / baseline share; 1 is average, above 1 means specialised.</p>
+  <table class="profile">
+    <thead>
+      <tr><th rowspan="2">Category</th>{% for inst in result.institutions %}<th colspan="2">{{ inst }}<br><small>{{ result.totals[inst] }} works</small></th>{% endfor %}</tr>
+      <tr>{% for inst in result.institutions %}<th>share</th><th>SI</th>{% endfor %}</tr>
+    </thead>
+    <tbody>
+      {% for cat, cells in result.rows %}
+      <tr><td>{{ cat }}</td>
+        {% for share, si in cells %}
+        <td class="num">{{ '%.1f%%' % (share * 100) }}</td>
+        <td class="num {% if si >= 1.5 %}high{% elif si <= 0.67 %}low{% endif %}">{{ '%.2f' % si if si == si else '–' }}</td>
+        {% endfor %}
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+
+  <details><summary>Raw data (CSV)</summary><pre>{{ result.csv }}</pre></details>
+  {% endif %}
+
+  <script src="{{ url_for('static', filename='compare.js') }}"></script>
+</body>
+</html>

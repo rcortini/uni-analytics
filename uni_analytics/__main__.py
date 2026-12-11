@@ -1,0 +1,50 @@
+"""Command line: compare topic profiles of institutions.
+
+    python -m uni_analytics I27837315 I136199984 --level field --from 2015 --to 2024
+"""
+from __future__ import annotations
+
+import argparse
+import sys
+
+import pandas as pd
+
+from .openalex import OpenAlexClient
+from .topics import BASELINES, LEVELS, compare_institutions, pivot
+
+
+def main(argv=None) -> int:
+    p = argparse.ArgumentParser(prog="python -m uni_analytics", description=__doc__,
+                                formatter_class=argparse.RawDescriptionHelpFormatter)
+    p.add_argument("institutions", nargs="+", help="OpenAlex institution ids (I...) or URLs")
+    p.add_argument("--level", choices=sorted(LEVELS), default="field")
+    p.add_argument("--baseline", choices=BASELINES, default="world")
+    p.add_argument("--from", dest="year_from", type=int)
+    p.add_argument("--to", dest="year_to", type=int)
+    p.add_argument("--types", help="comma separated OpenAlex work types, e.g. article,review")
+    p.add_argument("--value", default="specialization",
+                   choices=["count", "share", "specialization", "rsi"],
+                   help="value to print as a table (default: specialization)")
+    p.add_argument("--top", type=int, default=30, help="rows to print (0 = all)")
+    p.add_argument("--csv", help="write the full long-format table to this CSV file")
+    a = p.parse_args(argv)
+
+    client = OpenAlexClient()
+    try:
+        names = client.institution_names(a.institutions)
+    except Exception:  # names are cosmetic, fall back to ids
+        names = {}
+    out = compare_institutions(a.institutions, a.level, baseline=a.baseline,
+                               names=names, client=client,
+                               year_from=a.year_from, year_to=a.year_to,
+                               work_types=a.types.split(",") if a.types else None)
+    if a.csv:
+        out.to_csv(a.csv, index=False)
+    table = pivot(out, a.value, top=a.top or None)
+    with pd.option_context("display.max_rows", None, "display.width", 200):
+        print(table.round(3).to_string())
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
