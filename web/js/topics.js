@@ -1,7 +1,12 @@
-// Compare topic profiles: picks institutions, asks /api/topics, draws a
-// specialization heatmap table and a share bar chart.
-// OpenAlex is only called from here for the name autocomplete.
-if (window.Chart) Chart.defaults.font.family = getComputedStyle(document.body).fontFamily;
+// Compare topic profiles: picks institutions, computes profiles in the
+// browser (topics-data.js), draws a specialization heatmap table and a share
+// bar chart. The selection and options live in the URL.
+import { client } from "./openalex.js";
+import { initShell, errorNode } from "./shell.js";
+import { institutionPicker } from "./picker.js";
+import { compareInstitutions, DEFAULT_TYPES, LEVELS, BASELINES, NeedsApiKey } from "./topics-data.js";
+
+initShell();
 
 const SERIES = 8;          // categorical slots; more institutions are refused by the picker
 const ROWS = 30;           // heatmap rows shown before "Show all rows"
@@ -55,34 +60,11 @@ function addChip(id, name) {
   renderSwatches();
 }
 
-let latest = 0;
-search.addEventListener("input", async () => {
-  const query = search.value.trim();
-  if (query.length < 3) { box.style.display = "none"; return; }
-  const ticket = ++latest;
-  try {
-    const response = await fetch(`https://api.openalex.org/autocomplete/institutions?q=${encodeURIComponent(query)}`);
-    const data = await response.json();
-    if (ticket !== latest) return;  // a newer keystroke already answered
-    box.replaceChildren();
-    for (const item of data.results || []) {
-      const row = document.createElement("div");
-      row.className = "suggestion-item";
-      row.textContent = item.hint ? `${item.display_name} (${item.hint})` : item.display_name;
-      row.addEventListener("click", () => {
-        addChip(item.id.split("/").pop(), item.display_name);
-        search.value = "";
-        box.style.display = "none";
-      });
-      box.append(row);
-    }
-    box.style.display = box.children.length ? "block" : "none";
-  } catch {
-    box.style.display = "none";
-  }
+institutionPicker(search, box, (item) => {
+  addChip(item.id, item.name);
+  search.value = "";
 });
 search.addEventListener("keydown", (e) => { if (e.key === "Enter") e.preventDefault(); });
-document.addEventListener("click", (e) => { if (e.target !== search) box.style.display = "none"; });
 
 // -- query string <-> form ---------------------------------------------------
 
@@ -267,13 +249,29 @@ document.getElementById("download-csv").addEventListener("click", (e) => {
 
 async function run(params) {
   statusEl.hidden = false;
-  statusEl.textContent = params.get("level") === "topic"
-    ? "Loading from OpenAlex… topic level can take a minute without an API key."
+  statusEl.classList.remove("is-error");
+  const level = LEVELS[params.get("level")] ? params.get("level") : "field";
+  statusEl.textContent = level === "topic" && !client().apiKey
+    ? "Loading from OpenAlex… without an API key the topic level takes about 250 requests per institution."
     : "Loading from OpenAlex…";
+  const onProgress = (done, total) => {
+    if (total > 5) statusEl.textContent = `Loading from OpenAlex… ${done} of ${total} chunks (add an API key to make this a few requests).`;
+  };
   try {
-    const response = await fetch(`/api/topics?${params}`);
-    const data = await response.json();
-    if (!response.ok) throw new Error(data.error || `HTTP ${response.status}`);
+    const ids = params.getAll("id").slice(0, SERIES);
+    if (!ids.length) throw new Error("Pick at least one institution.");
+    const names = params.getAll("name");
+    const yearFrom = parseInt(params.get("from"), 10) || null;
+    const yearTo = parseInt(params.get("to"), 10) || null;
+    const data = await compareInstitutions(client(), ids, {
+      level,
+      baseline: BASELINES.includes(params.get("baseline")) ? params.get("baseline") : "world",
+      yearFrom, yearTo,
+      workTypes: params.get("types") === "all" ? null : DEFAULT_TYPES,
+      includeChildren: params.get("children") === "1",
+      names: Object.fromEntries(ids.map((id, i) => [id, names[i]]).filter(([, n]) => n)),
+      onProgress,
+    });
     if (!data.institutions.some((i) => i.total > 0)) {
       statusEl.textContent = "OpenAlex has no classified works for these filters.";
       output.hidden = true;
@@ -288,7 +286,10 @@ async function run(params) {
     drawTable(data);
     drawShares(data);
   } catch (err) {
-    statusEl.textContent = `Could not load the data: ${err.message}`;
+    const e = err instanceof NeedsApiKey
+      ? { hint: "This level needs an OpenAlex API key. Add one under Settings." } : err;
+    statusEl.replaceChildren(errorNode(e));
+    statusEl.classList.add("is-error");
   }
 }
 

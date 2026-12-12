@@ -1,42 +1,92 @@
-{% extends "base.html" %}
-{% block title %}Publications{% endblock %}
-{% block content %}
-  <p class="crumb"><a href="{{ url_for('index') }}">← Search another institution</a></p>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Publications · uni-analytics</title>
+  <meta name="description" content="Publications, impact, benchmarking and topic profiles of universities, from OpenAlex.">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="preload" href="vendor/inter/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="./">
+        <svg class="brand-mark" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="6.5" r="4.5"/><circle cx="6" cy="17" r="4.5"/><circle cx="18" cy="17" r="4.5"/></svg>
+        uni-analytics
+      </a>
+      <nav class="topnav" aria-label="Main">
+        <a href="./" aria-current="page">Publications</a>
+        <a href="benchmark.html">Benchmark</a>
+        <a href="topics.html">Topics</a>
+      </nav>
+      <button type="button" class="topbar-settings" id="settings-btn" title="Your OpenAlex API key">
+        <span class="key-dot" aria-hidden="true"></span><span class="key-state">No API key</span>
+      </button>
+      <a class="topbar-data" href="https://openalex.org" target="_blank" rel="noopener">Data: OpenAlex</a>
+    </div>
+  </header>
+  <main class="page">
+  <p class="crumb"><a href="./">← Search another institution</a></p>
   <h1 class="page-title" id="inst-name">Loading…</h1>
   <p class="page-sub" id="inst-meta">Publications, impact and collaboration from OpenAlex</p>
 
-  <div id="pub-root" data-institution="{{ institution_id }}"
-       data-src="{{ url_for('api_profile', institution_id=institution_id) }}"
-       data-autocomplete="{{ url_for('api_autocomplete', kind='KIND') }}"
-       data-options="{{ url_for('api_filter_options') }}"
-       data-default-types="{{ default_types|join(',') }}"
-       data-first-year="{{ first_year }}" data-last-year="{{ last_year }}">
+  <div id="pub-root">
 
   <form class="card filterbar" id="pub-filters" autocomplete="off">
     <div class="filterbar-row">
-      <label class="pill-field">From <input type="number" name="from" class="year" min="1800" max="{{ last_year + 1 }}" value="{{ first_year }}"></label>
-      <label class="pill-field">To <input type="number" name="to" class="year" min="1800" max="{{ last_year + 1 }}" value="{{ last_year }}"></label>
+      <label class="pill-field">From <input type="number" name="from" class="year" min="1800" max="2100"></label>
+      <label class="pill-field">To <input type="number" name="to" class="year" min="1800" max="2100"></label>
 
       <details class="dropdown" data-list="types">
         <summary class="btn">Work type <span class="count-badge"></span></summary>
         <div class="dropdown-panel">
           <p class="dropdown-actions"><button type="button" class="link-btn" data-preset="default">Scholarly (default)</button>
             <button type="button" class="link-btn" data-preset="all">All types</button></p>
-          {% for t in work_types %}<label><input type="checkbox" value="{{ t }}"> {{ t }}</label>{% endfor %}
+          <label><input type="checkbox" value="article"> article</label>
+          <label><input type="checkbox" value="review"> review</label>
+          <label><input type="checkbox" value="book"> book</label>
+          <label><input type="checkbox" value="book-chapter"> book-chapter</label>
+          <label><input type="checkbox" value="preprint"> preprint</label>
+          <label><input type="checkbox" value="dissertation"> dissertation</label>
+          <label><input type="checkbox" value="dataset"> dataset</label>
+          <label><input type="checkbox" value="letter"> letter</label>
+          <label><input type="checkbox" value="editorial"> editorial</label>
+          <label><input type="checkbox" value="erratum"> erratum</label>
+          <label><input type="checkbox" value="report"> report</label>
+          <label><input type="checkbox" value="paratext"> paratext</label>
+          <label><input type="checkbox" value="reference-entry"> reference-entry</label>
+          <label><input type="checkbox" value="libguides"> libguides</label>
+          <label><input type="checkbox" value="peer-review"> peer-review</label>
+          <label><input type="checkbox" value="standard"> standard</label>
+          <label><input type="checkbox" value="other"> other</label>
+          <label><input type="checkbox" value="supplementary-materials"> supplementary-materials</label>
+          <label><input type="checkbox" value="retraction"> retraction</label>
         </div>
       </details>
 
       <details class="dropdown" data-list="oa">
         <summary class="btn">Open access <span class="count-badge"></span></summary>
         <div class="dropdown-panel">
-          {% for s in oa_statuses %}<label><input type="checkbox" value="{{ s }}"> <span class="oa-key" style="background: var(--oa-{{ s }})"></span>{{ s }}</label>{% endfor %}
+          <label><input type="checkbox" value="diamond"> <span class="oa-key" style="background: var(--oa-diamond)"></span>diamond</label>
+          <label><input type="checkbox" value="gold"> <span class="oa-key" style="background: var(--oa-gold)"></span>gold</label>
+          <label><input type="checkbox" value="hybrid"> <span class="oa-key" style="background: var(--oa-hybrid)"></span>hybrid</label>
+          <label><input type="checkbox" value="green"> <span class="oa-key" style="background: var(--oa-green)"></span>green</label>
+          <label><input type="checkbox" value="bronze"> <span class="oa-key" style="background: var(--oa-bronze)"></span>bronze</label>
+          <label><input type="checkbox" value="closed"> <span class="oa-key" style="background: var(--oa-closed)"></span>closed</label>
         </div>
       </details>
 
       <details class="dropdown" data-list="source_type">
         <summary class="btn">Venue type <span class="count-badge"></span></summary>
         <div class="dropdown-panel">
-          {% for s in source_types %}<label><input type="checkbox" value="{{ s }}"> {{ s }}</label>{% endfor %}
+          <label><input type="checkbox" value="journal"> journal</label>
+          <label><input type="checkbox" value="repository"> repository</label>
+          <label><input type="checkbox" value="conference"> conference</label>
+          <label><input type="checkbox" value="ebook platform"> ebook platform</label>
+          <label><input type="checkbox" value="book series"> book series</label>
+          <label><input type="checkbox" value="other"> other</label>
         </div>
       </details>
 
@@ -128,8 +178,8 @@
     </p>
   </section>
   </div>
-{% endblock %}
-{% block scripts %}
-  <script src="{{ url_for('static', filename='vendor/chart.umd.min.js') }}"></script>
-  <script src="{{ url_for('static', filename='publications.js') }}"></script>
-{% endblock %}
+  </main>
+  <script src="vendor/chart.umd.min.js"></script>
+  <script type="module" src="js/publications.js"></script>
+</body>
+</html>

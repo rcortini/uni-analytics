@@ -1,17 +1,22 @@
 // Publications page: headline metrics, yearly charts and clickable breakdowns
 // for one institution, with OpenAlex filters kept in the page URL.
-// Data comes from the app's own /api/institutions/<id>/profile; OpenAlex is
-// only ever called by the server (API key + cache).
-if (window.Chart) Chart.defaults.font.family = getComputedStyle(document.body).fontFamily;
+// The page URL is institution.html?id=I…&<filters>; all numbers are fetched
+// from OpenAlex in the browser by publications-data.js.
+import { client, normalizeInstitutionId } from "./openalex.js";
+import { initShell, errorNode } from "./shell.js";
+import {
+  DEFAULT_TYPES, FIRST_YEAR as FIRST, lastYear, AUTOCOMPLETE as AUTOCOMPLETE_KINDS,
+  parseFilters, profileWithLabels, autocomplete, filterOptions,
+} from "./publications-data.js";
 
-document.addEventListener("DOMContentLoaded", () => {
-  const root = document.getElementById("pub-root");
+initShell();
+{
+  const INSTITUTION = normalizeInstitutionId(new URLSearchParams(location.search).get("id"));
   const form = document.getElementById("pub-filters");
   const statusEl = document.getElementById("pub-status");
   const output = document.getElementById("pub-output");
-  const DEFAULT_TYPES = root.dataset.defaultTypes.split(",");
-  const FIRST_YEAR = root.dataset.firstYear;
-  const LAST_YEAR = root.dataset.lastYear;
+  const FIRST_YEAR = String(FIRST);
+  const LAST_YEAR = String(lastYear());
   const ID_FILTERS = ["domain", "field", "subfield", "topic", "keyword", "sdg", "country",
     "partner", "source", "funder", "lang", "license"];
   const LIST_FILTERS = ["types", "oa", "source_type"];
@@ -26,7 +31,7 @@ document.addEventListener("DOMContentLoaded", () => {
     children: "Including child institutions", noretracted: "Without retracted works",
   };
   const IMPACT_LABEL = { fwci: "FWCI above 1", top10: "Top 10% cited", top1: "Top 1% cited" };
-  const AUTOCOMPLETE = new Set(["topic", "subfield", "source", "funder", "keyword", "partner"]);
+  const AUTOCOMPLETE = new Set(Object.keys(AUTOCOMPLETE_KINDS));
   const charts = {};
   let labels = {};      // {param: {id: name}} from the last response
   let options = null;   // fixed lists for domain/field/sdg/country/lang/license
@@ -43,12 +48,13 @@ document.addEventListener("DOMContentLoaded", () => {
   };
 
   // -- state <-> URL -----------------------------------------------------------
-  const params = () => new URLSearchParams(location.search);
+  // Filters only; the institution id is kept separately and always first in the URL.
+  const params = () => { const p = new URLSearchParams(location.search); p.delete("id"); return p; };
   const listOf = (p, key) => (p.get(key) || "").split(",").filter(Boolean);
 
   function setParams(p, push = true) {
     for (const [k, v] of [...p.entries()]) if (!v) p.delete(k);
-    const url = `${location.pathname}${p.toString() ? "?" + p : ""}`;
+    const url = `${location.pathname}?id=${INSTITUTION}${p.toString() ? "&" + p : ""}`;
     if (push) history.pushState(null, "", url); else history.replaceState(null, "", url);
     syncControls();
     load();
@@ -187,18 +193,9 @@ document.addEventListener("DOMContentLoaded", () => {
 
   async function suggestions(kind, q) {
     if (AUTOCOMPLETE.has(kind)) {
-      if (q.length < 2) return [];
-      const res = await fetch(root.dataset.autocomplete.replace("KIND", kind) + "?q=" + encodeURIComponent(q));
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
-      return data.results;
+      return autocomplete(client(), kind, q);
     }
-    if (!options) {
-      const res = await fetch(root.dataset.options);
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
-      options = data;
-    }
+    if (!options) options = await filterOptions(client());
     const needle = q.toLowerCase();
     return (options[kind] || []).filter((o) => o.name.toLowerCase().includes(needle) || o.id.toLowerCase() === needle).slice(0, 30);
   }
@@ -223,7 +220,7 @@ document.addEventListener("DOMContentLoaded", () => {
       }));
       sugg.style.display = rows.length ? "block" : "none";
     } catch (err) {
-      sugg.replaceChildren(el("div", { className: "suggestion-item", textContent: `Could not load suggestions: ${err.message}` }));
+      sugg.replaceChildren(el("div", { className: "suggestion-item", textContent: `Could not load suggestions: ${err.hint || err.message}` }));
       sugg.style.display = "block";
     }
   }
@@ -445,11 +442,17 @@ document.addEventListener("DOMContentLoaded", () => {
     statusEl.classList.remove("is-error");
     statusEl.textContent = "Loading data from OpenAlex…";
     output.classList.add("is-loading");
+    const api = client();
+    const start = api.requests;
+    const ticker = setInterval(() => {
+      if (seq === requestSeq && api.requests > start) {
+        statusEl.textContent = `Loading data from OpenAlex… ${api.requests - start} requests so far`;
+      }
+    }, 400);
     try {
-      const res = await fetch(`${root.dataset.src}${location.search}`);
-      const data = await res.json();
+      if (!INSTITUTION) throw new Error("That is not an OpenAlex institution id. Search for one on the home page.");
+      const data = await profileWithLabels(api, parseFilters(params(), INSTITUTION));
       if (seq !== requestSeq) return;  // a newer request is on its way
-      if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
       lastData = data;
       labels = data.filter_labels || {};
       renderChips();
@@ -457,9 +460,10 @@ document.addEventListener("DOMContentLoaded", () => {
       render(data);
     } catch (err) {
       if (seq !== requestSeq) return;
-      statusEl.textContent = `Could not load the data: ${err.message}`;
+      statusEl.replaceChildren(errorNode(err));
       statusEl.classList.add("is-error");
     } finally {
+      clearInterval(ticker);
       if (seq === requestSeq) output.classList.remove("is-loading");
     }
   }
@@ -469,4 +473,4 @@ document.addEventListener("DOMContentLoaded", () => {
 
   syncControls();
   load();
-});
+}

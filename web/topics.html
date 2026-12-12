@@ -1,7 +1,33 @@
-{% extends "base.html" %}
-{% block title %}Topic profiles{% endblock %}
-{% block content %}
-
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Topic profiles · uni-analytics</title>
+  <meta name="description" content="Publications, impact, benchmarking and topic profiles of universities, from OpenAlex.">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="preload" href="vendor/inter/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="./">
+        <svg class="brand-mark" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="6.5" r="4.5"/><circle cx="6" cy="17" r="4.5"/><circle cx="18" cy="17" r="4.5"/></svg>
+        uni-analytics
+      </a>
+      <nav class="topnav" aria-label="Main">
+        <a href="./">Publications</a>
+        <a href="benchmark.html">Benchmark</a>
+        <a href="topics.html" aria-current="page">Topics</a>
+      </nav>
+      <button type="button" class="topbar-settings" id="settings-btn" title="Your OpenAlex API key">
+        <span class="key-dot" aria-hidden="true"></span><span class="key-state">No API key</span>
+      </button>
+      <a class="topbar-data" href="https://openalex.org" target="_blank" rel="noopener">Data: OpenAlex</a>
+    </div>
+  </header>
+  <main class="page">
   <h1 class="page-title">Compare topic profiles</h1>
   <p class="page-sub">What each institution publishes on, and how specialised it is compared with a baseline.</p>
 
@@ -15,7 +41,10 @@
     <div class="control-row">
       <label>Level
         <select name="level">
-          {% for l in levels %}<option value="{{ l }}" {% if l == 'field' %}selected{% endif %}>{{ l }}</option>{% endfor %}
+          <option value="domain">domain</option>
+          <option value="field" selected>field</option>
+          <option value="subfield">subfield</option>
+          <option value="topic">topic</option>
         </select>
       </label>
       <label>Compared with
@@ -28,7 +57,7 @@
       <label>To <input type="number" name="to" min="1900" max="2100" class="year" placeholder="any"></label>
       <label>Works
         <select name="types">
-          <option value="scholarly">{{ default_types }}</option>
+          <option value="scholarly">article, review, book, book-chapter</option>
           <option value="all">all types (incl. datasets)</option>
         </select>
       </label>
@@ -63,8 +92,8 @@
       <figcaption>Share of each institution's classified works (primary topic, full counting). The table above has every value.</figcaption>
     </figure>
   </section>
-{% endblock %}
-{% block scripts %}
-  <script src="{{ url_for('static', filename='vendor/chart.umd.min.js') }}"></script>
-  <script src="{{ url_for('static', filename='topics.js') }}"></script>
-{% endblock %}
+  </main>
+  <script src="vendor/chart.umd.min.js"></script>
+  <script type="module" src="js/topics.js"></script>
+</body>
+</html>

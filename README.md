@@ -1,149 +1,114 @@
 # uni-analytics
 
-A small Flask app that collects public data on a university from
-[OpenAlex](https://openalex.org) and charts it. The goal is topic analysis and
-benchmarking against other institutions you pick; today it shows publications
-per year for one institution.
+Public data on any university from [OpenAlex](https://openalex.org):
+publications and impact for one institution, side-by-side benchmarking, and
+topic profiles with a specialization index.
 
-## Run it
+It is a static site. Everything runs in the visitor's browser, which calls the
+OpenAlex API directly, so it can be hosted on GitHub Pages with no server.
 
-Python 3.10 or newer.
+## Use it
 
-```bash
-python -m venv .venv
-source .venv/bin/activate
-pip install -r requirements.txt
-export OPENALEX_API_KEY=your-key   # optional, see below
-flask --app app run --debug
-```
+Published at **https://rcortini.github.io/uni-analytics/** (deployed by
+`.github/workflows/pages.yml` on every push to `main`).
 
-Open http://127.0.0.1:5000, start typing a university name, pick it from the
-list and press Go. If you press Go without picking, the app uses the best
-OpenAlex match for the name you typed.
-
-## OpenAlex access
-
-OpenAlex retired its "polite pool" (`mailto=` parameter) in February 2026 and
-now meters usage with API keys:
-
-- Without a key, requests are limited per IP to a small daily budget, which is
-  enough to try the app.
-- With a free key from [openalex.org](https://openalex.org), the budget is about
-  ten times larger. Set it as `OPENALEX_API_KEY`. The key stays on the server and
-  is never sent to the browser.
-
-See the [authentication docs](https://help.openalex.org/api/authentication/) for
-current limits.
-
-### Troubleshooting
-
-If a page says it cannot get data from OpenAlex, it now says why. Run
+To run it locally, serve the `web/` folder:
 
 ```bash
-python openalex.py
+npm run serve          # python3 -m http.server 8000 --directory web
 ```
 
-for a one-request check. The usual causes are a Python that cannot verify HTTPS
-certificates (on macOS with Python from python.org, run *Install
-Certificates.command*; behind a company proxy set `REQUESTS_CA_BUNDLE`), a proxy
-or firewall, or the shared keyless budget running out (set `OPENALEX_API_KEY`).
+and open http://localhost:8000. (Opening `index.html` as a file does not work:
+browsers do not load ES modules from `file://`.)
 
-### Caching
+## OpenAlex API key
 
-`openalex.py` caches every response on disk so repeated lookups cost nothing.
+OpenAlex meters usage with API keys (the `mailto` polite pool was retired in
+February 2026). Without a key, requests share a small daily budget per IP
+address, which is enough to try the site. With a free key from
+[openalex.org/settings/api](https://openalex.org/settings/api) the budget is
+about ten times larger.
 
-| Variable | Default | Meaning |
-| --- | --- | --- |
-| `OPENALEX_API_KEY` | unset | OpenAlex API key |
-| `OPENALEX_CACHE_DIR` | `.cache/openalex` | Where cached responses go |
+Visitors paste their own key under **Settings** (top right). The key is kept in
+that browser's `localStorage` and sent only to `api.openalex.org` as the
+`api_key` parameter; the site has no server that could see it. *Test key*
+shows the budget left today.
 
-Entries expire after one day. Delete the cache folder to force fresh data.
+Without a key, OpenAlex returns at most 200 groups per `group_by` request and
+refuses cursor paging. Subfields (about 250) are then fetched one field at a
+time (about 27 requests) and topics one subfield at a time (about 250
+requests, slow). With a key both are a few paged requests.
 
-## How charts work
+## Caching and pacing
 
-The server does all OpenAlex calls (so the API key and the cache stay in one
-place) and exposes plain JSON, for example
-`/api/institutions/I27837315/publications-per-year`. The page fetches that JSON
-and draws an interactive chart with [Chart.js](https://www.chartjs.org) 4,
-vendored in `static/vendor/` so no CDN is needed. Each chart also has a table
-view. Benchmarking several institutions means fetching several of these
-endpoints and drawing them on one chart.
+Every OpenAlex answer is cached in the browser (Cache Storage) for a day, so
+repeat views and shared links cost nothing. The cache key leaves out the API
+key; *Clear cached OpenAlex data* in Settings empties it. Requests are paced to
+8 per second (OpenAlex allows 10) and retried on 429 and 5xx answers.
 
-The autocomplete box still asks OpenAlex directly from the browser, which uses
-the visitor's own keyless allowance.
+## Pages
 
-## Publications page
+All state lives in the URL, so any view can be bookmarked or shared.
 
-`/institutions/<id>` (reached from the home page search) shows one
-institution's output from `/api/institutions/<id>/profile`, built in
-`publications.py` from about 25 cached OpenAlex requests:
+- `index.html`: search; pick a suggestion to open the publications page.
+- `institution.html?id=I…`: one institution's profile from about 40 OpenAlex
+  requests: headline shares (open access, top 10% / 1% cited, FWCI above 1,
+  international, industry, corresponding author, cited at least once, median
+  citations), mean and median FWCI with 95% intervals, per-year charts,
+  clickable breakdowns and the 10 most cited works. Filters: `from`, `to`,
+  `types` (comma list or `all`; default article, review, book, book-chapter),
+  `oa`, `source_type`, `impact` (`fwci`, `top10`, `top1`), the flags `intl`,
+  `industry`, `lead`, `children`, `noretracted`, and id lists `domain`,
+  `field`, `subfield`, `topic`, `keyword`, `sdg`, `country`, `partner`,
+  `source`, `funder`, `lang`, `license` (prefix `-` to exclude). Every value
+  is validated before it becomes an OpenAlex filter.
+- `benchmark.html?ids=I…,I…&from=2000&to=2024`: up to 6 institutions side by
+  side (output, open access, citations received, FWCI, top cited shares,
+  h-index).
+- `topics.html?id=I…&id=I…&level=field`: topic profiles and specialization
+  (share / baseline share; baseline all of OpenAlex or the selection),
+  with CSV download. Options `level`, `baseline`, `from`, `to`, `types=all`,
+  `children=1`.
 
-- headline shares: open access, top 10% / top 1% cited (field- and
-  year-normalised percentile), FWCI above 1, international co-authors,
-  industry co-authors, corresponding author at the institution, cited at
-  least once, and the median citation count
-- works, open-access share and top-10% share per year
-- breakdowns by field (drilling down to subfield and topic), work type, OA
-  status, co-author sector and country, partner institution, venue and venue
-  type, funder, SDG, keyword, language and licence, plus the 10 most cited works
+### Method notes
 
-Filters live in the page URL, so a filtered view can be bookmarked or shared:
-`from`, `to`, `types` (comma list or `all`; default article, review, book,
-book-chapter), `oa`, `source_type`, `impact` (`fwci`, `top10`, `top1`), the
-flags `intl`, `industry`, `lead`, `children`, `noretracted`, and id lists
-`domain`, `field`, `subfield`, `topic`, `keyword`, `sdg`, `country`,
-`partner`, `source`, `funder`, `lang`, `license`. Prefix an id with `-` to
-exclude it. Every value is validated before it becomes an OpenAlex filter.
+- Full counting: a co-authored work counts fully for each institution.
+- Only articles, reviews, books and book chapters count by default. Without
+  this, about 435k ENCODE datasets attributed to the University of Michigan
+  make 70% of its 2015-2024 works look like genomics.
+- Topic figures use each work's primary topic; works without one are left out.
+- FWCI: OpenAlex cannot average a number over a filter, so `web/js/impact.js`
+  counts works per FWCI band exactly, fetches the 1,000 highest-FWCI works in
+  full and a seeded random sample of 1,000 of the rest, and post-stratifies by
+  the exact band counts. The mean is within about 1% of a full download; small
+  institutions are fetched in full and exact.
+- All-time figures (h-index, i10-index, 2-year mean citedness, total
+  citations) come from the institution record and ignore the filters.
 
-## Topic profiles and specialization
+## Command line
 
-`/topics` lets you pick several institutions and compares where their works
-sit in the OpenAlex topic hierarchy (domain, field, subfield or topic, from
-each work's `primary_topic`). The JSON behind it is
-`/api/topics?id=I27837315&id=I63966007&level=field&from=2015&to=2024`.
-
-For each institution and category:
-
-- **share**: the institution's works in the category / its classified works
-- **specialization** (Activity Index): share / baseline share, where the
-  baseline is all of OpenAlex (`baseline=world`, default) or the selected
-  institutions pooled (`baseline=group`). 1 is average, 2 is twice as
-  concentrated, 0.5 half.
-- **rsi**: (SI - 1) / (SI + 1), the same on a -1..1 scale, used for colour.
-
-The same from the command line, with an optional long-format CSV:
+The topic comparison also runs in Node 22+, with the same code:
 
 ```bash
-python topics.py I27837315 I63966007 I35440088 --level subfield --from 2015 --to 2024 --csv out.csv
+OPENALEX_API_KEY=... node cli/topics.mjs I27837315 I63966007 --level subfield --from 2015 --to 2024 --csv out.csv
 ```
-
-Choices made in this first version:
-
-- Only articles, reviews, books and book chapters count by default
-  (`types=all` keeps everything). Without this, about 435k ENCODE datasets
-  attributed to the University of Michigan make 70% of its 2015-2024 works
-  look like genomics.
-- Full counting: a co-authored work counts once for each institution.
-- Works without a primary topic are left out; secondary topics are ignored.
-- `institutions.id` is matched exactly; `children=1` adds child institutions.
-- OpenAlex returns at most 200 groups per request without an API key. Subfields
-  (about 250) are then fetched one field at a time (about 27 requests) and
-  topics one subfield at a time (about 250 requests, slow). With
-  `OPENALEX_API_KEY` set, both are a few paged requests.
 
 ## Tests
 
 ```bash
-pip install -r requirements-dev.txt
-pytest
+npm test
 ```
 
-The tests do not call OpenAlex.
+Node's built-in test runner; no dependencies, no network.
 
 ## Layout
 
-- `app.py`: Flask pages and JSON API
-- `openalex.py`: OpenAlex client (API key, retries, disk cache)
-- `topics.py`: topic profiles, shares and specialization; also a CLI
-- `templates/`, `static/`: pages, autocomplete (`script.js`), the publications page (`publications.js`), topic comparison (`topics.js`), styles
-- `tests/`: pytest suite
+- `web/`: the site (published as is)
+  - `*.html`: pages; `style.css`: OpenAlex-like look, light and dark
+  - `js/openalex.js`: client (visitor's key, cache, pacing, retries, error hints)
+  - `js/publications-data.js`, `js/benchmark-data.js`, `js/topics-data.js`, `js/impact.js`: the analysis
+  - `js/publications.js`, `js/benchmark.js`, `js/topics.js`, `js/home.js`: page UI; `js/shell.js`: Settings dialog; `js/picker.js`: institution autocomplete
+  - `vendor/`: Chart.js 4 and the Inter font, so no CDN is needed
+- `cli/topics.mjs`: command-line topic comparison
+- `tests/js/`: tests
+- `.github/workflows/pages.yml`: test and deploy
