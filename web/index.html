@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Publications · uni-analytics</title>
+  <meta name="description" content="Publications, impact, benchmarking and topic profiles of universities, from OpenAlex.">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="preload" href="vendor/inter/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="./">
+        <svg class="brand-mark" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="6.5" r="4.5"/><circle cx="6" cy="17" r="4.5"/><circle cx="18" cy="17" r="4.5"/></svg>
+        uni-analytics
+      </a>
+      <nav class="topnav" aria-label="Main">
+        <a href="./" aria-current="page">Publications</a>
+        <a href="benchmark.html">Benchmark</a>
+        <a href="topics.html">Topics</a>
+      </nav>
+      <button type="button" class="topbar-settings" id="settings-btn" title="Your OpenAlex API key">
+        <span class="key-dot" aria-hidden="true"></span><span class="key-state">No API key</span>
+      </button>
+      <a class="topbar-data" href="https://openalex.org" target="_blank" rel="noopener">Data: OpenAlex</a>
+    </div>
+  </header>
+  <main class="page page-hero">
+  <section class="hero">
+    <div>
+      <h1>Research output of any university</h1>
+      <p class="lede">Look up an institution in OpenAlex, chart its publications over time, then benchmark it
+        against peers or compare what it researches.</p>
+      <p class="error" role="alert" id="search-error" hidden></p>
+      <form class="searchbox" id="search-form" autocomplete="off">
+        <div class="searchbox-field">
+          <input type="text" id="university-name" name="university_name" placeholder="Search institutions, e.g. University of Bologna"
+                 autocomplete="off" required aria-label="Institution name">
+          <input type="hidden" name="institution_id" id="institution-id">
+          <div id="autocomplete-suggestions" class="suggestions-box"></div>
+        </div>
+        <div class="searchbox-actions">
+          <span class="searchbox-scope">institutions</span>
+          <button type="submit" class="btn btn-primary">Search</button>
+        </div>
+      </form>
+      <p class="note hero-key">Everything runs in your browser against the OpenAlex API. It works without a key;
+        <a href="#" data-open-settings>add your free OpenAlex API key</a> for a larger daily budget.</p>
+    </div>
+    <ul class="feature-list">
+      <li>
+        <span class="eyebrow">Publications</span>
+        <a href="#university-name">Works per year for one institution</a>
+        <span class="meta">Search above, pick a suggestion, press Search.</span>
+      </li>
+      <li>
+        <span class="eyebrow">Benchmark</span>
+        <a href="benchmark.html">Up to 6 institutions side by side</a>
+        <span class="meta">Output, open-access share, citations, FWCI, h-index.</span>
+      </li>
+      <li>
+        <span class="eyebrow">Topics</span>
+        <a href="topics.html">Compare topic profiles</a>
+        <span class="meta">Fields and topics with a specialization index.</span>
+      </li>
+    </ul>
+  </section>
+  </main>
+  <script type="module" src="js/home.js"></script>
+</body>
+</html>

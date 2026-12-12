@@ -1,8 +1,35 @@
-{% extends "base.html" %}
-{% block title %}Benchmark institutions{% endblock %}
-{% block content %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Benchmark institutions · uni-analytics</title>
+  <meta name="description" content="Publications, impact, benchmarking and topic profiles of universities, from OpenAlex.">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="preload" href="vendor/inter/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="./">
+        <svg class="brand-mark" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="6.5" r="4.5"/><circle cx="6" cy="17" r="4.5"/><circle cx="18" cy="17" r="4.5"/></svg>
+        uni-analytics
+      </a>
+      <nav class="topnav" aria-label="Main">
+        <a href="./">Publications</a>
+        <a href="benchmark.html" aria-current="page">Benchmark</a>
+        <a href="topics.html">Topics</a>
+      </nav>
+      <button type="button" class="topbar-settings" id="settings-btn" title="Your OpenAlex API key">
+        <span class="key-dot" aria-hidden="true"></span><span class="key-state">No API key</span>
+      </button>
+      <a class="topbar-data" href="https://openalex.org" target="_blank" rel="noopener">Data: OpenAlex</a>
+    </div>
+  </header>
+  <main class="page">
   <h1 class="page-title">Benchmark institutions</h1>
-  <p class="page-sub">Pick up to <span id="max-n">{{ max_institutions }}</span> institutions and compare their output side by side.</p>
+  <p class="page-sub">Pick up to <span id="max-n">6</span> institutions and compare their output side by side.</p>
 
   <section class="card filterbar">
     <div class="filterbar-search">
@@ -43,8 +70,8 @@
       The "all time" totals, h-index and citations per year come from OpenAlex's institution record and cover every work type.
     </p>
   </section>
-{% endblock %}
-{% block scripts %}
-  <script src="{{ url_for('static', filename='vendor/chart.umd.min.js') }}"></script>
-  <script src="{{ url_for('static', filename='benchmark.js') }}"></script>
-{% endblock %}
+  </main>
+  <script src="vendor/chart.umd.min.js"></script>
+  <script type="module" src="js/benchmark.js"></script>
+</body>
+</html>

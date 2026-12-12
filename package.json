@@ -1,0 +1,10 @@
+{
+  "name": "uni-analytics",
+  "private": true,
+  "type": "module",
+  "description": "Static site: OpenAlex publications, benchmarking and topic profiles in the browser",
+  "scripts": {
+    "test": "node --test \"tests/js/*.test.mjs\"",
+    "serve": "python3 -m http.server 8000 --directory web"
+  }
+}

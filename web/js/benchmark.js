@@ -1,9 +1,16 @@
-// Benchmark institutions: pick up to MAX institutions, ask /api/benchmark,
-// draw a summary table and four Chart.js charts. Colours come from the CSS
-// tokens in style.css, so light and dark mode match the rest of the app.
-if (window.Chart) Chart.defaults.font.family = getComputedStyle(document.body).fontFamily;
-document.addEventListener("DOMContentLoaded", () => {
-  const MAX = parseInt(document.getElementById("max-n").textContent, 10);
+// Benchmark institutions: pick up to MAX institutions, compute the comparison
+// in the browser (benchmark-data.js), draw a summary table and Chart.js charts.
+// The selection and years live in the URL (?ids=I1,I2&from=2000&to=2024).
+// Colours come from the CSS tokens in style.css (light and dark).
+import { client, normalizeInstitutionId } from "./openalex.js";
+import { initShell, errorNode } from "./shell.js";
+import { institutionPicker } from "./picker.js";
+import { compare, MAX_INSTITUTIONS, FIRST_YEAR } from "./benchmark-data.js";
+
+initShell();
+{
+  const MAX = MAX_INSTITUTIONS;
+  document.getElementById("max-n").textContent = MAX;
   const OA_ORDER = ["diamond", "gold", "hybrid", "green", "bronze", "closed"];
 
   const input = document.getElementById("compare-search");
@@ -18,11 +25,9 @@ document.addEventListener("DOMContentLoaded", () => {
   const selected = []; // {id, name}
   const charts = {};
   let lastData = null;
-  let debounce;
 
   const cssVar = (name) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
   const seriesColor = (i) => cssVar(`--series-${(i % 8) + 1}`);
-  const shortId = (url) => url.split("/").pop();
 
   function setStatus(text, isError = false) {
     statusEl.textContent = text;
@@ -48,41 +53,13 @@ document.addEventListener("DOMContentLoaded", () => {
     input.placeholder = selected.length >= MAX ? `Maximum of ${MAX} reached` : "Add an institution (type 3+ letters)";
   }
 
-  input.addEventListener("input", () => {
-    clearTimeout(debounce);
-    const q = input.value.trim();
-    if (q.length < 3) { box.style.display = "none"; return; }
-    debounce = setTimeout(async () => {
-      let data;
-      try {
-        const resp = await fetch(`https://api.openalex.org/autocomplete/institutions?q=${encodeURIComponent(q)}`);
-        data = await resp.json();
-      } catch (err) {
-        setStatus("Could not load suggestions from OpenAlex in this browser.", true);
-        return;
-      }
-      box.innerHTML = "";
-      if (!data.results || !data.results.length) { box.style.display = "none"; return; }
-      data.results.forEach((item) => {
-        const div = document.createElement("div");
-        div.className = "suggestion-item";
-        div.textContent = item.hint ? `${item.display_name} (${item.hint})` : item.display_name;
-        div.addEventListener("click", () => {
-          const id = shortId(item.id);
-          if (!selected.some((s) => s.id === id) && selected.length < MAX) {
-            selected.push({ id, name: item.display_name });
-            renderSelected();
-          }
-          input.value = "";
-          box.style.display = "none";
-        });
-        box.appendChild(div);
-      });
-      box.style.display = "block";
-    }, 250);
-  });
-
-  document.addEventListener("click", (e) => { if (e.target !== input) box.style.display = "none"; });
+  institutionPicker(input, box, (item) => {
+    if (!selected.some((s) => s.id === item.id) && selected.length < MAX) {
+      selected.push({ id: item.id, name: item.name });
+      renderSelected();
+    }
+    input.value = "";
+  }, { onError: (err) => setStatus(`Could not load suggestions: ${err.hint || err.message}`, true) });
 
   function baseOptions() {
     const text = cssVar("--text-secondary");
@@ -263,30 +240,47 @@ document.addEventListener("DOMContentLoaded", () => {
     fwciChart(data);
   }
 
-  btn.addEventListener("click", async () => {
+  async function run() {
     btn.disabled = true;
-    setStatus("Loading from OpenAlex…");
-    const params = new URLSearchParams({ ids: selected.map((s) => s.id).join(","), from: yearFrom.value, to: yearTo.value });
+    setStatus("Loading from OpenAlex… about 20 requests per institution, faster on repeat views.");
+    const ids = selected.map((s) => s.id);
+    const from = parseInt(yearFrom.value, 10) || FIRST_YEAR;
+    const to = parseInt(yearTo.value, 10) || null;
+    const p = new URLSearchParams({ ids: ids.join(","), from });
+    if (to) p.set("to", to);
+    history.replaceState(null, "", `?${p}`);
     try {
-      const resp = await fetch(`/api/benchmark?${params}`);
-      let data;
-      try {
-        data = await resp.json();
-      } catch (e) {
-        throw new Error(`The server answered ${resp.status} ${resp.statusText} without details. Check the terminal running the app.`);
-      }
-      if (!resp.ok) throw new Error(data.error || resp.statusText);
+      const data = await compare(client(), ids, { yearFrom: from, yearTo: to });
       data.year_list = data.institutions.length ? data.institutions[0].years : [];
       lastData = data;
       document.getElementById("results").hidden = false;
       draw(data);
       setStatus("");
     } catch (err) {
-      setStatus(err.message, true);
+      statusEl.replaceChildren(errorNode(err, ""));
+      statusEl.classList.add("is-error");
     } finally {
       btn.disabled = selected.length === 0;
     }
-  });
+  }
+  btn.addEventListener("click", run);
+
+  // Restore a shared link: ?ids=I1,I2&from=&to=
+  async function restore() {
+    const p = new URLSearchParams(location.search);
+    const ids = [...new Set((p.get("ids") || "").split(",").map(normalizeInstitutionId).filter(Boolean))].slice(0, MAX);
+    if (p.get("from")) yearFrom.value = p.get("from");
+    if (p.get("to")) yearTo.value = p.get("to");
+    if (!ids.length) return;
+    let names = {};
+    try {
+      const data = await client().get("institutions", { filter: "openalex_id:" + ids.join("|"), per_page: 50, select: "id,display_name" });
+      names = Object.fromEntries((data.results || []).map((r) => [normalizeInstitutionId(r.id), r.display_name]));
+    } catch { /* names are cosmetic */ }
+    ids.forEach((id) => selected.push({ id, name: names[id] || id }));
+    renderSelected();
+    run();
+  }
 
   // Redraw with the other palette when the system switches between light and dark.
   window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => {
@@ -295,4 +289,5 @@ document.addEventListener("DOMContentLoaded", () => {
   });
 
   renderSelected();
-});
+  restore();
+}
