@@ -1,0 +1,44 @@
+<!DOCTYPE html><html><head><meta charset="utf-8">
+<style>
+@font-face{font-family:Inter;font-weight:100 900;src:url("../../web/vendor/inter/inter-latin-wght-normal.woff2") format("woff2-variations")}
+*{box-sizing:border-box;margin:0}
+body{width:1200px;height:627px;background:#fafafa;font-family:Inter,sans-serif;color:#0a0a0a;position:relative;overflow:hidden}
+.grid{position:absolute;inset:0;background-image:linear-gradient(#efefef 1px,transparent 1px),linear-gradient(90deg,#efefef 1px,transparent 1px);background-size:32px 32px;opacity:.6}
+.left{position:absolute;left:64px;top:60px;width:470px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:650;font-size:24px;letter-spacing:-.01em}
+.brand svg{width:30px;height:30px}
+h1{margin-top:54px;font-size:54px;line-height:1.05;font-weight:750;letter-spacing:-.03em}
+p{margin-top:22px;font-size:22px;line-height:1.4;color:#4b5563}
+.chips{margin-top:30px;display:flex;flex-wrap:wrap;gap:8px}
+.chip{font-size:16px;font-weight:550;border:1px solid #d4d4d8;background:#fff;border-radius:999px;padding:6px 13px}
+.url{position:absolute;left:64px;bottom:52px;font-size:19px;color:#2563eb;font-weight:550}
+.card{position:absolute;right:56px;top:56px;width:560px;background:#fff;border:1px solid #e5e7eb;border-radius:12px;box-shadow:0 24px 60px rgba(0,0,0,.10),0 2px 6px rgba(0,0,0,.05);padding:26px 28px}
+.ct{font-size:21px;font-weight:700}.ct span{color:#9ca3af;font-weight:500;margin-left:8px}
+.legend{display:flex;gap:18px;margin-top:14px;font-size:15px;font-weight:600;color:#2563eb}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px}
+.sec{margin-top:18px;font-size:12px;letter-spacing:.06em;font-weight:650;color:#6b7280}
+.row{display:grid;grid-template-columns:160px 1fr;align-items:center;margin-top:10px;font-size:15px;color:#374151}
+.bars{display:flex;flex-direction:column;gap:4px}
+.bar{height:11px;border-radius:3px;position:relative}
+.bar b{position:absolute;left:calc(100% + 8px);top:-3px;font:600 12px ui-monospace,Menlo,monospace;color:#111;white-space:nowrap}
+.c1{background:#257de0}.c2{background:#f47230}.c3{background:#00b894}
+</style></head><body><div class="grid"></div>
+<div class="left">
+ <div class="brand"><svg viewBox="0 0 24 24"><g fill="#0a0a0a"><circle cx="12" cy="6.5" r="4.5"/><circle cx="6" cy="17" r="4.5"/><circle cx="18" cy="17" r="4.5"/></g></svg>uni-analytics</div>
+ <h1>How does your university really compare?</h1>
+ <p>Benchmark any institutions side by side on research output, impact, topics, EU funding and collaboration.</p>
+ <div class="chips"><span class="chip">Free</span><span class="chip">Open data</span><span class="chip">Any university worldwide</span></div>
+</div>
+<div class="url">rcortini.github.io/uni-analytics</div>
+<div class="card">
+ <div class="ct">Compare institutions<span>2014–2025</span></div>
+ <div class="legend"><span><i class="c1"></i>VU Amsterdam</span><span><i class="c2"></i>Leiden University</span><span><i class="c3"></i>ETH Zurich</span></div>
+ <div class="sec">OUTPUT AND IMPACT</div>
+ <div class="row">Publications<div class="bars"><div class="bar c1" style="width:49%"><b>54,203</b></div><div class="bar c2" style="width:39%"><b>43,292</b></div><div class="bar c3" style="width:80%"><b>87,669</b></div></div></div>
+ <div class="row">Mean FWCI<div class="bars"><div class="bar c1" style="width:80%"><b>3.81</b></div><div class="bar c2" style="width:78%"><b>3.73</b></div><div class="bar c3" style="width:75%"><b>3.57</b></div></div></div>
+ <div class="row">Top 10% cited<div class="bars"><div class="bar c1" style="width:73%"><b>34.1%</b></div><div class="bar c2" style="width:71%"><b>33.4%</b></div><div class="bar c3" style="width:75%"><b>35.0%</b></div></div></div>
+ <div class="sec">COLLABORATION</div>
+ <div class="row">International<div class="bars"><div class="bar c1" style="width:65%"><b>59.8%</b></div><div class="bar c2" style="width:65%"><b>59.6%</b></div><div class="bar c3" style="width:75%"><b>68.5%</b></div></div></div>
+ <div class="row">Company co-author<div class="bars"><div class="bar c1" style="width:65%"><b>5.9%</b></div><div class="bar c2" style="width:46%"><b>4.2%</b></div><div class="bar c3" style="width:73%"><b>6.7%</b></div></div></div>
+</div>
+</body></html>
