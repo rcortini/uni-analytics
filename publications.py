@@ -13,8 +13,10 @@ Choices worth knowing (open for discussion):
   have no citation percentile yet (mostly the newest ones), so the top-10% and
   top-1% shares are slightly conservative.
 * OpenAlex cannot sum or average numbers (it cannot group by FWCI or sum
-  citations), so impact is reported as shares: top 10% / top 1% by
-  field-and-year normalised citation percentile, and FWCI above 1.
+  citations). Impact is reported as shares (top 10% / top 1% by field-and-year
+  normalised citation percentile, FWCI above 1) and as a mean and median FWCI
+  estimated by ``impact.fwci_impact`` (exact band counts, the top works in full
+  and a seeded random sample of the rest; see that module).
 * The median citation count is read off the ``cited_by_count`` histogram,
   which OpenAlex returns for the 200 most common values only. It is exact
   unless half of the works have more citations than every value returned,
@@ -28,6 +30,7 @@ import re
 from concurrent.futures import ThreadPoolExecutor
 from datetime import date
 
+import impact
 from openalex import normalize_institution_id
 from topics import DEFAULT_TYPES
 
@@ -300,6 +303,7 @@ def institution_profile(client, parsed, max_workers=6):
         "funders": lambda: _groups(client, flt, "funders.id"),
         "keywords": lambda: _groups(client, flt, "keywords.id"),
         "licenses": lambda: _groups(client, flt, "primary_location.license"),
+        "impact": lambda: impact.fwci_impact(client, flt),
         "top_works": lambda: client.get(
             "works", filter=flt, sort="cited_by_count:desc", per_page=10,
             select="id,doi,display_name,publication_year,cited_by_count,fwci,type,primary_location",
@@ -384,6 +388,7 @@ def institution_profile(client, parsed, max_workers=6):
         "filters": query_args(parsed),
         "openalex_filter": flt,
         "metrics": metrics,
+        "impact": r["impact"],
         "per_year": {
             "years": years,
             "works": counts,

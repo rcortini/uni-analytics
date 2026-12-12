@@ -33,6 +33,17 @@ class FakeClient:
         self.calls.append((path, params))
         if path.startswith("institutions/"):
             return ENTITY
+        if "group_by" not in params:  # counts, FWCI pages and samples
+            flt = params["filter"]
+            if "top_10_percent" in flt:
+                return {"meta": {"count": 28}, "results": []}
+            if "top_1_percent" in flt:
+                return {"meta": {"count": 3}, "results": []}
+            if "fwci:<" in flt or "fwci:0" in flt:
+                return {"meta": {"count": 0}, "results": []}
+            # 4 works with an FWCI, all returned by the first page.
+            rows = [{"id": f"W{i}", "fwci": v} for i, v in enumerate([0.5, 1.0, 2.0, 4.5])]
+            return {"meta": {"count": 4}, "results": rows if params.get("page", 1) == 1 else []}
         if params["group_by"] == "open_access.oa_status":
             return {"group_by": [{"key": "green", "count": 30}, {"key": "closed", "count": 70}]}
         if "is_oa:true" in params["filter"]:
@@ -55,6 +66,9 @@ def test_compare_builds_series():
     assert inst["totals"]["publications_in_range"] == 140
     assert inst["totals"]["h_index"] == 1466
     assert inst["oa_status"] == {"green": 30, "closed": 70}
+    assert inst["totals"]["top10_share"] == 0.2 and inst["totals"]["top1_share"] == round(3 / 140, 4)
+    assert inst["totals"]["fwci_mean"] == 2.0 and inst["totals"]["fwci_median"] == 1.5
+    assert inst["impact"]["exact"]
 
 
 def test_compare_swaps_reversed_years():

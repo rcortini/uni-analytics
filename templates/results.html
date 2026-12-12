@@ -119,7 +119,10 @@
       Shares are out of all works that match the filters, counted fully for every co-authoring institution.
       Top 10% and top 1% use OpenAlex's citation percentile, which is normalised by field and year; a few of the newest
       works have no percentile yet, so these shares are slightly conservative. FWCI is the field-weighted citation impact
-      (1 = world average). OpenAlex cannot average FWCI or sum citations over a filter, so impact is shown as shares.
+      (1 = world average for works of the same field, type and year). OpenAlex cannot average FWCI over a filter, so the
+      mean and median are estimated: the highest-FWCI works (the long tail that moves the mean) are fetched in full and
+      the rest from a fixed random sample, weighted by exact counts per FWCI band. The 95% intervals show how far the
+      sample could be off; the same filters always give the same figures. Recent works have volatile FWCI.
       The median is read from OpenAlex's citation histogram. Topic breakdowns use each work's primary topic.
       The all-time line comes from the institution's OpenAlex record and ignores the filters.
     </p>

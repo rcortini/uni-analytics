@@ -252,10 +252,15 @@ document.addEventListener("DOMContentLoaded", () => {
 
   const setFlag = (name, value = "1") => () => { const p = params(); p.set(name, value); setParams(p); };
 
-  function renderKpis(m) {
+  const num = (x, digits = 2) => (x == null ? "–" : Number(x).toFixed(digits));
+  const ci = (pair, exact) => (exact ? "exact, all works" : pair ? `95% CI ${num(pair[0])}–${num(pair[1])}` : "");
+
+  function renderKpis(m, imp) {
     const box = document.getElementById("kpis");
     box.replaceChildren(
       kpi("Works", fmt(m.works), "matching the filters"),
+      kpi("Mean FWCI", num(imp.mean), ci(imp.mean_ci, imp.exact) || "world average is 1"),
+      kpi("Median FWCI", num(imp.median), ci(imp.median_ci, imp.exact)),
       kpi("Open access", pct(m.oa_share), "free to read somewhere"),
       kpi("Top 10% cited", pct(m.top10_share), "world share is 10%", setFlag("impact", "top10")),
       kpi("Top 1% cited", pct(m.top1_share), "world share is 1%", setFlag("impact", "top1")),
@@ -369,9 +374,19 @@ document.addEventListener("DOMContentLoaded", () => {
     const topics = b.topics.level
       ? facetCard(TOPIC_TITLE[b.topics.level], b.topics.rows, total, b.topics.level, { note: "Primary topic of each work. Click to drill down." })
       : null;
+    const imp = d.impact;
+    const fwci = facetCard("FWCI distribution", imp.bands, imp.works_with_fwci, null, {
+      colorVar: (r) => (["0", "0-0.5", "0.5-1"].includes(r.id) ? "--text-secondary" : "--series-1"),
+      note: imp.works_with_fwci
+        ? `Exact counts of the ${fmt(imp.works_with_fwci)} works with an FWCI (1 = world average for the field and year). ` +
+          (imp.exact ? "The mean and median use every work." :
+            `The mean adds the ${fmt(imp.top_works_in_full)} highest-FWCI works in full to a fixed random sample of ${fmt(imp.sample_size)} of the rest.`)
+        : null,
+    });
     const collab = facetCard("Co-author sectors", b.collaboration, total, null,
       { note: "Works with at least one co-author from an institution of this kind." });
     document.getElementById("facets").replaceChildren(...[
+      fwci,
       topics,
       facetCard("Work types", b.types, total, "types"),
       facetCard("Open access status", b.oa, total, "oa", { colorVar: (r) => `--oa-${r.id}` }),
@@ -417,7 +432,7 @@ document.addEventListener("DOMContentLoaded", () => {
       el("a", { href: `https://openalex.org/institutions/${inst.id}`, target: "_blank", rel: "noopener", textContent: "OpenAlex record" }),
     );
     if (inst.homepage_url) meta.append(" · ", el("a", { href: inst.homepage_url, target: "_blank", rel: "noopener", textContent: "website" }));
-    renderKpis(d.metrics);
+    renderKpis(d.metrics, d.impact);
     renderAllTime(inst);
     output.hidden = false;
     renderYears(d.per_year);

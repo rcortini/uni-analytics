@@ -124,6 +124,7 @@ def test_profile_metrics():
     assert b["topics"]["level"] == "field"
     assert r["institution"]["all_time"]["h_index"] == 12
     assert r["top_works"][0]["source"] == "J"
+    assert set(r["impact"]) >= {"mean", "mean_ci", "median", "median_ci", "bands", "works_with_fwci"}
 
 
 def test_api_profile(monkeypatch):
