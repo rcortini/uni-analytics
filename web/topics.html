@@ -2,99 +2,18 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Topic profiles · uni-analytics</title>
-  <meta name="description" content="Publications, impact, benchmarking and topic profiles of universities, from OpenAlex.">
+  <title>Compare topic profiles · uni-analytics</title>
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
-  <link rel="preload" href="vendor/inter/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="style.css">
+  <meta http-equiv="refresh" content="0; url=compare.html">
+  <script>
+    // Compare topic profiles now lives in the comparison page; keep old links working.
+    const p = new URLSearchParams(location.search);
+    const ids = p.getAll("id");
+    if (ids.length) { p.delete("id"); p.delete("name"); p.set("ids", ids.join(",")); }
+    location.replace("compare.html" + (String(p) ? "?" + p : "") + "#topics");
+  </script>
 </head>
 <body>
-  <header class="topbar">
-    <div class="topbar-inner">
-      <a class="brand" href="./">
-        <svg class="brand-mark" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="6.5" r="4.5"/><circle cx="6" cy="17" r="4.5"/><circle cx="18" cy="17" r="4.5"/></svg>
-        uni-analytics
-      </a>
-      <nav class="topnav" aria-label="Main">
-        <a href="./">Publications</a>
-        <a href="benchmark.html">Benchmark</a>
-        <a href="topics.html" aria-current="page">Topics</a>
-        <a href="funding.html">EU funding</a>
-      </nav>
-      <button type="button" class="topbar-settings" id="settings-btn" title="Your OpenAlex API key">
-        <span class="key-dot" aria-hidden="true"></span><span class="key-state">No API key</span>
-      </button>
-      <a class="topbar-data" href="https://openalex.org" target="_blank" rel="noopener">Data: OpenAlex</a>
-    </div>
-  </header>
-  <main class="page">
-  <h1 class="page-title">Compare topic profiles</h1>
-  <p class="page-sub">What each institution publishes on, and how specialised it is compared with a baseline.</p>
-
-  <form id="topics-form" class="card filterbar topics-controls">
-    <div class="picker">
-      <label for="institution-search">Institutions</label>
-      <input type="text" id="institution-search" placeholder="Type a name and pick it" autocomplete="off">
-      <div id="topics-suggestions" class="suggestions-box"></div>
-      <ul id="selected-institutions" class="topic-chips" aria-label="Selected institutions"></ul>
-    </div>
-    <div class="control-row">
-      <label>Level
-        <select name="level">
-          <option value="domain">domain</option>
-          <option value="field" selected>field</option>
-          <option value="subfield">subfield</option>
-          <option value="topic">topic</option>
-        </select>
-      </label>
-      <label>Compared with
-        <select name="baseline">
-          <option value="world">all of OpenAlex</option>
-          <option value="group">the selected institutions</option>
-        </select>
-      </label>
-      <label>From <input type="number" name="from" min="1900" max="2100" class="year" placeholder="any"></label>
-      <label>To <input type="number" name="to" min="1900" max="2100" class="year" placeholder="any"></label>
-      <label>Works
-        <select name="types">
-          <option value="scholarly">article, review, book, book-chapter</option>
-          <option value="all">all types (incl. datasets)</option>
-        </select>
-      </label>
-      <label><input type="checkbox" name="children" value="1"> include child institutions</label>
-      <button type="submit" class="btn btn-primary">Compare</button>
-    </div>
-  </form>
-
-  <p class="chart-status" id="topics-status" role="status">Pick at least one institution, then Compare.</p>
-
-  <section id="topics-output" class="viz-root" hidden>
-    <h2>Specialization</h2>
-    <p class="note">Each cell is the specialization index: the institution's share of works in that category divided by the
-      share in <span id="baseline-label">all of OpenAlex</span>. 1 is average, 2 means twice as concentrated, 0.5 half.
-      Hover a cell for shares and counts.</p>
-    <div class="si-legend" aria-hidden="true">
-      <span>less specialised</span>
-      <span class="si-scale"></span>
-      <span>more specialised</span>
-      <span class="si-ticks"><span>≤0.33</span><span>1</span><span>≥3</span></span>
-    </div>
-    <div class="table-scroll">
-      <table class="si-table" id="si-table"><thead></thead><tbody></tbody></table>
-    </div>
-    <p><button type="button" id="show-all" class="btn" hidden>Show all rows</button>
-       <a href="#" id="download-csv">Download CSV</a></p>
-
-    <h2>Share of works, top categories</h2>
-    <figure class="share-figure">
-      <div class="chart-box share-box"><canvas id="share-chart" role="img"
-        aria-label="Grouped bar chart of each institution's share of works in its top categories"></canvas></div>
-      <figcaption>Share of each institution's classified works (primary topic, full counting). The table above has every value.</figcaption>
-    </figure>
-  </section>
-  </main>
-  <script src="vendor/chart.umd.min.js"></script>
-  <script type="module" src="js/topics.js"></script>
+  <p>Compare topic profiles moved to <a href="compare.html">Compare institutions</a>.</p>
 </body>
 </html>

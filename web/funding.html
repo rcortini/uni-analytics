@@ -2,80 +2,15 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>EU funding · uni-analytics</title>
-  <meta name="description" content="Publications, impact, benchmarking and topic profiles of universities, from OpenAlex.">
+  <title>EU research funding · uni-analytics</title>
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
-  <link rel="preload" href="vendor/inter/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="style.css">
+  <meta http-equiv="refresh" content="0; url=compare.html">
+  <script>
+    // EU research funding now lives in the comparison page; keep old links working.
+    location.replace("compare.html" + location.search + "#funding");
+  </script>
 </head>
 <body>
-  <header class="topbar">
-    <div class="topbar-inner">
-      <a class="brand" href="./">
-        <svg class="brand-mark" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="6.5" r="4.5"/><circle cx="6" cy="17" r="4.5"/><circle cx="18" cy="17" r="4.5"/></svg>
-        uni-analytics
-      </a>
-      <nav class="topnav" aria-label="Main">
-        <a href="./">Publications</a>
-        <a href="benchmark.html">Benchmark</a>
-        <a href="topics.html">Topics</a>
-        <a href="funding.html" aria-current="page">EU funding</a>
-      </nav>
-      <button type="button" class="topbar-settings" id="settings-btn" title="Your OpenAlex API key">
-        <span class="key-dot" aria-hidden="true"></span><span class="key-state">No API key</span>
-      </button>
-      <a class="topbar-data" href="https://cordis.europa.eu" target="_blank" rel="noopener">Data: OpenAlex, CORDIS</a>
-    </div>
-  </header>
-  <main class="page">
-  <h1 class="page-title">EU research funding</h1>
-  <p class="page-sub">FP7, Horizon 2020 and Horizon Europe projects and ERC grants from CORDIS. Pick up to <span id="max-n">6</span> institutions.</p>
-
-  <section class="card filterbar">
-    <div class="filterbar-search">
-      <input type="text" id="compare-search" placeholder="Add an institution (type 3+ letters)" autocomplete="off" aria-label="Add an institution">
-      <div id="compare-suggestions" class="suggestions-box"></div>
-    </div>
-    <div class="filterbar-row">
-      <ul id="selected-list" class="chips" aria-label="Selected institutions"></ul>
-      <label class="pill-field">Start year from <input type="number" id="year-from" value="2007" min="2000" max="2100"></label>
-      <label class="pill-field">to <input type="number" id="year-to" min="2000" max="2100"></label>
-      <button id="compare-btn" class="btn btn-primary" disabled>Show funding</button>
-    </div>
-  </section>
-  <p id="status" class="status" role="status"></p>
-
-  <section id="results" class="viz-root" hidden>
-    <div class="card">
-      <div class="card-head"><span>Summary</span></div>
-      <div class="table-scroll"><table id="summary-table" class="summary"></table></div>
-    </div>
-
-    <div class="charts">
-      <figure class="card"><div class="card-head"><span>EC contribution by project start year (€ million)</span></div><div class="card-body chart-box"><canvas id="chart-money" role="img" aria-label="Line chart of EC contribution by project start year"></canvas></div></figure>
-      <figure class="card"><div class="card-head"><span>Projects by start year</span></div><div class="card-body chart-box"><canvas id="chart-projects" role="img" aria-label="Line chart of projects by start year"></canvas></div></figure>
-      <figure class="card"><div class="card-head"><span>EC contribution by programme (€ million)</span></div><div class="card-body chart-box"><canvas id="chart-programme" role="img" aria-label="Bar chart of EC contribution by framework programme"></canvas></div></figure>
-      <figure class="card"><div class="card-head"><span>Share of EC contribution by type of action</span></div><div class="card-body chart-box"><canvas id="chart-action" role="img" aria-label="Stacked bars of the share of EC contribution by type of action"></canvas></div></figure>
-    </div>
-
-    <h2>Largest projects</h2>
-    <div id="top-projects"></div>
-
-    <p class="note" id="coverage-note"></p>
-    <p class="note">
-      Projects come from OpenAlex, which imports every FP7, Horizon 2020 and Horizon Europe project and every ERC grant from
-      CORDIS with all participants. The EC contribution of an institution is the project's EC funding times the
-      institution's share of it, as reported by CORDIS; associated partners and third parties often have no share.
-      Years are project start years, and recent years include signed projects that have not started yet.
-      OpenAlex links most participants to an institution by name. Where it does not (for example "STICHTING VU" for
-      Vrije Universiteit Amsterdam), a weekly build maps CORDIS participant codes (PIC) to OpenAlex institutions, from the
-      participations OpenAlex did link, from Wikidata and from a short list of manual corrections, and adds those
-      projects here. Child institutions are not included.
-    </p>
-  </section>
-  </main>
-  <script src="vendor/chart.umd.min.js"></script>
-  <script type="module" src="js/funding.js"></script>
+  <p>EU research funding moved to <a href="compare.html">Compare institutions</a>.</p>
 </body>
 </html>

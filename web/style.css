@@ -368,3 +368,34 @@ button:disabled { opacity: 0.4; cursor: default; }
 .works-table tr:first-child th:first-child, .works-table tr:first-child th:nth-child(3) { text-align: left; }
 @media (hover: none) { .barlist-exclude { opacity: 1; } }
 @media (max-width: 860px) { .facets { grid-template-columns: 1fr; } }
+
+/* -- compare page (compare.js) --------------------------------------------------------------------- */
+.section-nav {
+  position: sticky; top: 53px; z-index: 20; display: flex; gap: 4px; flex-wrap: wrap;
+  background: var(--canvas);
+  padding: 8px 0; margin: 4px 0 0; border-bottom: 1px solid var(--border);
+}
+.section-nav a { padding: 4px 10px; border-radius: 4px; font-size: 14px; color: var(--text-secondary); }
+.section-nav a:hover { background: var(--surface-2); color: var(--text-primary); }
+.section-nav a.is-active { background: var(--primary); color: var(--on-primary); }
+.compare-section { scroll-margin-top: 120px; padding-bottom: 8px; }
+.compare-section > h2, #topics-section > h2 { font-size: 1.35rem; margin-top: 2.25rem; }
+.compare-section h2 small { font-weight: 400; color: var(--text-secondary); font-size: 0.8em; margin-left: 6px; }
+.compare-section h3 { font-size: 1rem; font-weight: 600; margin: 1.75rem 0 0.5rem; }
+.summary tr.group-row th {
+  text-align: left; font-size: 12px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase;
+  color: var(--text-secondary); background: var(--surface-2); padding-top: 6px; padding-bottom: 6px;
+}
+.summary tr.group-row th a { color: inherit; }
+.summary tr.group-row th a:hover { color: var(--link); }
+.summary td.best { font-weight: 700; color: var(--text-primary); box-shadow: inset 3px 0 0 var(--series-1); }
+.summary td.muted, .muted { color: var(--text-muted); }
+.pairs td small { font-size: 12px; }
+.card-note { padding: 0 16px 12px; margin: 0; }
+.topics-options { margin: 4px 0 12px; }
+.partner-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 8px 24px; }
+.partner-grid h3 { margin: 12px 0 4px; font-size: 13px; color: var(--text-secondary); font-weight: 600; }
+.partner-grid .works-table th.work-title { min-width: 14rem; }
+#pairs-card { grid-column: 1 / -1; }
+.summary td.text { white-space: normal; font-family: inherit; font-size: 14px; min-width: 9rem; }
+.charts.charts-wide { grid-template-columns: 1fr; }

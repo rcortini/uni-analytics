@@ -1,9 +1,9 @@
 # uni-analytics
 
 Public data on any university from [OpenAlex](https://openalex.org):
-publications and impact for one institution, side-by-side benchmarking,
-topic profiles with a specialization index, and EU research funding from
-[CORDIS](https://cordis.europa.eu).
+publications and impact for one institution, and one comparison page for up
+to 6 institutions: output, impact, topic profiles with a specialization index,
+EU research funding from [CORDIS](https://cordis.europa.eu) and collaboration.
 
 It is a static site. Everything runs in the visitor's browser, which calls the
 OpenAlex API directly, so it can be hosted on GitHub Pages with no server.
@@ -63,18 +63,24 @@ All state lives in the URL, so any view can be bookmarked or shared.
   `field`, `subfield`, `topic`, `keyword`, `sdg`, `country`, `partner`,
   `source`, `funder`, `lang`, `license` (prefix `-` to exclude). Every value
   is validated before it becomes an OpenAlex filter.
-- `benchmark.html?ids=I…,I…&from=2000&to=2024`: up to 6 institutions side by
-  side (output, open access, citations received, FWCI, top cited shares,
-  h-index).
-- `topics.html?id=I…&id=I…&level=field`: topic profiles and specialization
-  (share / baseline share; baseline all of OpenAlex or the selection),
-  with CSV download. Options `level`, `baseline`, `from`, `to`, `types=all`,
-  `children=1`.
-
-- `funding.html?ids=I…,I…&from=2007&to=2027`: EU research funding for up to 6
-  institutions: FP7, Horizon 2020 and Horizon Europe projects and ERC grants,
-  EC contribution, coordinated projects, split by programme, type of action and
-  project start year, and the largest projects with links to CORDIS.
+- `compare.html?ids=I…,I…&from=2014&to=2025`: one place to compare up to 6
+  institutions. One picker and one year range drive every section:
+  - Overview: the key figures of every section side by side, best value marked.
+  - Output and impact: publications, open access, citations received, FWCI
+    (mean and median with 95% intervals, bands), top cited shares, h-index.
+  - Topics: topic profiles and specialization (share / baseline share;
+    baseline all of OpenAlex or the selection), with CSV download. Options
+    `level`, `baseline`, `types=all`, `children=1`; changing them reloads only
+    this section.
+  - EU funding: FP7, Horizon 2020 and Horizon Europe projects and ERC grants
+    starting in the selected years (from 2007), EC contribution, coordinated
+    projects, split by programme, type of action and start year, and the
+    largest projects with links to CORDIS.
+  - Collaboration: international, company and corresponding-author shares,
+    international share per year, co-publications between the selected
+    institutions, top partner institutions and countries.
+  A `#output`, `#topics`, `#funding` or `#collab` hash jumps to a section.
+  The old `benchmark.html`, `topics.html` and `funding.html` links redirect here.
 
 ### EU funding (CORDIS) and matching institutions
 
@@ -145,8 +151,8 @@ Node's built-in test runner; no dependencies, no network.
 - `web/`: the site (published as is)
   - `*.html`: pages; `style.css`: OpenAlex-like look, light and dark
   - `js/openalex.js`: client (visitor's key, cache, pacing, retries, error hints)
-  - `js/publications-data.js`, `js/benchmark-data.js`, `js/topics-data.js`, `js/impact.js`, `js/funding-data.js`: the analysis
-  - `js/publications.js`, `js/benchmark.js`, `js/topics.js`, `js/home.js`: page UI; `js/shell.js`: Settings dialog; `js/picker.js`: institution autocomplete
+  - `js/publications-data.js`, `js/benchmark-data.js`, `js/topics-data.js`, `js/impact.js`, `js/funding-data.js`, `js/collab-data.js`: the analysis
+  - `js/publications.js`, `js/compare.js` (+ `js/compare/` sections), `js/home.js`: page UI; `js/shell.js`: Settings dialog; `js/picker.js`: institution autocomplete
   - `vendor/`: Chart.js 4 and the Inter font, so no CDN is needed
 - `cli/topics.mjs`: command-line topic comparison
 - `tools/cordis/`: CORDIS fill-in build (download, PIC matching, overrides)

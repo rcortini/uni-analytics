@@ -2,77 +2,15 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Benchmark institutions · uni-analytics</title>
-  <meta name="description" content="Publications, impact, benchmarking and topic profiles of universities, from OpenAlex.">
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
-  <link rel="preload" href="vendor/inter/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="style.css">
+  <meta http-equiv="refresh" content="0; url=compare.html">
+  <script>
+    // Benchmark institutions now lives in the comparison page; keep old links working.
+    location.replace("compare.html" + location.search + "#output");
+  </script>
 </head>
 <body>
-  <header class="topbar">
-    <div class="topbar-inner">
-      <a class="brand" href="./">
-        <svg class="brand-mark" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="6.5" r="4.5"/><circle cx="6" cy="17" r="4.5"/><circle cx="18" cy="17" r="4.5"/></svg>
-        uni-analytics
-      </a>
-      <nav class="topnav" aria-label="Main">
-        <a href="./">Publications</a>
-        <a href="benchmark.html" aria-current="page">Benchmark</a>
-        <a href="topics.html">Topics</a>
-        <a href="funding.html">EU funding</a>
-      </nav>
-      <button type="button" class="topbar-settings" id="settings-btn" title="Your OpenAlex API key">
-        <span class="key-dot" aria-hidden="true"></span><span class="key-state">No API key</span>
-      </button>
-      <a class="topbar-data" href="https://openalex.org" target="_blank" rel="noopener">Data: OpenAlex</a>
-    </div>
-  </header>
-  <main class="page">
-  <h1 class="page-title">Benchmark institutions</h1>
-  <p class="page-sub">Pick up to <span id="max-n">6</span> institutions and compare their output side by side.</p>
-
-  <section class="card filterbar">
-    <div class="filterbar-search">
-      <input type="text" id="compare-search" placeholder="Add an institution (type 3+ letters)" autocomplete="off" aria-label="Add an institution">
-      <div id="compare-suggestions" class="suggestions-box"></div>
-    </div>
-    <div class="filterbar-row">
-      <ul id="selected-list" class="chips" aria-label="Selected institutions"></ul>
-      <label class="pill-field">From <input type="number" id="year-from" value="2000" min="1900" max="2100"></label>
-      <label class="pill-field">To <input type="number" id="year-to" min="1900" max="2100"></label>
-      <button id="compare-btn" class="btn btn-primary" disabled>Compare</button>
-    </div>
-  </section>
-  <p id="status" class="status" role="status"></p>
-
-  <section id="results" class="viz-root" hidden>
-    <div class="card">
-      <div class="card-head"><span>Summary</span></div>
-      <div class="table-scroll"><table id="summary-table" class="summary"></table></div>
-    </div>
-
-    <div class="charts">
-      <figure class="card"><div class="card-head"><span>Publications per year</span></div><div class="card-body chart-box"><canvas id="chart-pubs"></canvas></div></figure>
-      <figure class="card"><div class="card-head"><span>Open-access share</span></div><div class="card-body chart-box"><canvas id="chart-oa"></canvas></div></figure>
-      <figure class="card"><div class="card-head"><span>Citations received per year</span></div><div class="card-body chart-box"><canvas id="chart-cites"></canvas></div></figure>
-      <figure class="card"><div class="card-head"><span>Open-access type</span></div><div class="card-body chart-box"><canvas id="chart-oa-status"></canvas></div></figure>
-      <figure class="card"><div class="card-head"><span>FWCI distribution</span></div><div class="card-body chart-box"><canvas id="chart-fwci" role="img" aria-label="Stacked bars of the share of works in each FWCI band"></canvas></div></figure>
-    </div>
-    <p class="note">
-      Citations received per year come from OpenAlex <code>counts_by_year</code>, which only covers roughly the last 15 years;
-      earlier years are left blank. Counts for the most recent year are still growing as OpenAlex indexes new works.
-      Publication counts and open-access figures include articles, reviews, books and book chapters only.
-      FWCI is the field-weighted citation impact (1 = world average for the same field, type and year) and the top 10% / 1%
-      shares use OpenAlex's normalised citation percentile; all cover the selected years and work types. OpenAlex cannot
-      average FWCI, so the mean and median are estimated from the 1,000 highest-FWCI works in full plus a fixed random
-      sample of 1,000 of the rest, weighted by exact counts per FWCI band; the 95% interval is in brackets. The FWCI
-      distribution uses exact counts.
-      The "all time" totals, h-index and citations per year come from OpenAlex's institution record and cover every work type.
-    </p>
-  </section>
-  </main>
-  <script src="vendor/chart.umd.min.js"></script>
-  <script type="module" src="js/benchmark.js"></script>
+  <p>Benchmark institutions moved to <a href="compare.html">Compare institutions</a>.</p>
 </body>
 </html>

@@ -429,7 +429,8 @@ initShell();
       el("a", { href: `https://openalex.org/institutions/${inst.id}`, target: "_blank", rel: "noopener", textContent: "OpenAlex record" }),
     );
     if (inst.homepage_url) meta.append(" · ", el("a", { href: inst.homepage_url, target: "_blank", rel: "noopener", textContent: "website" }));
-    meta.append(" · ", el("a", { href: `funding.html?ids=${inst.id}`, textContent: "EU funding" }));
+    meta.append(" · ", el("a", { href: `compare.html?ids=${inst.id}`, textContent: "Compare with peers" }),
+      " · ", el("a", { href: `compare.html?ids=${inst.id}#funding`, textContent: "EU funding" }));
     renderKpis(d.metrics, d.impact);
     renderAllTime(inst);
     output.hidden = false;

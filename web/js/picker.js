@@ -1,4 +1,4 @@
-// Institution autocomplete shared by the search, benchmark and topics pages.
+// Institution autocomplete shared by the search and compare pages.
 import { client } from "./openalex.js";
 
 /**

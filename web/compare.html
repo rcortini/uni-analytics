@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Compare institutions · uni-analytics</title>
+  <meta name="description" content="Publications, impact, benchmarking and topic profiles of universities, from OpenAlex.">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="preload" href="vendor/inter/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="./">
+        <svg class="brand-mark" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="6.5" r="4.5"/><circle cx="6" cy="17" r="4.5"/><circle cx="18" cy="17" r="4.5"/></svg>
+        uni-analytics
+      </a>
+      <nav class="topnav" aria-label="Main">
+        <a href="./">Publications</a>
+        <a href="compare.html" aria-current="page">Compare</a>
+      </nav>
+      <button type="button" class="topbar-settings" id="settings-btn" title="Your OpenAlex API key">
+        <span class="key-dot" aria-hidden="true"></span><span class="key-state">No API key</span>
+      </button>
+      <a class="topbar-data" href="https://openalex.org" target="_blank" rel="noopener">Data: OpenAlex</a>
+    </div>
+  </header>
+  <main class="page">
+  <h1 class="page-title">Compare institutions</h1>
+  <p class="page-sub">Pick up to <span id="max-n">6</span> institutions once and compare them on output, impact, topics, EU funding and collaboration.</p>
+
+  <section class="card filterbar">
+    <div class="filterbar-search">
+      <input type="text" id="compare-search" placeholder="Add an institution (type 3+ letters)" autocomplete="off" aria-label="Add an institution">
+      <div id="compare-suggestions" class="suggestions-box"></div>
+    </div>
+    <div class="filterbar-row">
+      <ul id="selected-list" class="chips" aria-label="Selected institutions"></ul>
+      <label class="pill-field">From <input type="number" id="year-from" min="1900" max="2100"></label>
+      <label class="pill-field">To <input type="number" id="year-to" min="1900" max="2100"></label>
+      <button id="compare-btn" class="btn btn-primary" disabled>Compare</button>
+    </div>
+  </section>
+  <p id="status" class="status" role="status" hidden></p>
+
+  <div id="results" class="viz-root" hidden>
+    <nav class="section-nav" aria-label="Sections">
+      <a href="#overview">Overview</a>
+      <a href="#output">Output and impact</a>
+      <a href="#topics">Topics</a>
+      <a href="#funding">EU funding</a>
+      <a href="#collab">Collaboration</a>
+    </nav>
+
+    <section id="overview" class="compare-section">
+      <h2>Overview <small id="overview-range"></small></h2>
+      <div class="card">
+        <div class="table-scroll"><table id="overview-table" class="summary overview"></table></div>
+      </div>
+      <p class="note">The key figures of every section side by side; the highest value of each row is marked. Details and
+        method notes are in each section below. EC contribution per publication divides the EU funding of projects starting in
+        the selected years by the publications of the same years.</p>
+    </section>
+
+    <section id="output" class="compare-section">
+      <h2>Output and impact</h2>
+      <p id="output-status" class="status" role="status" hidden></p>
+      <div id="output-body" hidden>
+        <div class="card"><div class="table-scroll"><table id="output-table" class="summary"></table></div></div>
+        <div class="charts">
+          <figure class="card"><div class="card-head"><span>Publications per year</span></div><div class="card-body chart-box"><canvas id="chart-pubs" role="img" aria-label="Line chart of publications per year"></canvas></div></figure>
+          <figure class="card"><div class="card-head"><span>Open-access share</span></div><div class="card-body chart-box"><canvas id="chart-oa" role="img" aria-label="Line chart of the open-access share per year"></canvas></div></figure>
+          <figure class="card"><div class="card-head"><span>Citations received per year</span></div><div class="card-body chart-box"><canvas id="chart-cites" role="img" aria-label="Line chart of citations received per year"></canvas></div></figure>
+          <figure class="card"><div class="card-head"><span>Open-access type</span></div><div class="card-body chart-box"><canvas id="chart-oa-status" role="img" aria-label="Stacked bars of open-access types"></canvas></div></figure>
+          <figure class="card"><div class="card-head"><span>FWCI distribution</span></div><div class="card-body chart-box"><canvas id="chart-fwci" role="img" aria-label="Stacked bars of the share of works in each FWCI band"></canvas></div></figure>
+        </div>
+        <p class="note">
+          Citations received per year come from OpenAlex <code>counts_by_year</code>, which only covers roughly the last 15 years;
+          earlier years are left blank. Counts for the most recent year are still growing as OpenAlex indexes new works.
+          Publication counts and open-access figures include articles, reviews, books and book chapters only.
+          FWCI is the field-weighted citation impact (1 = world average for the same field, type and year) and the top 10% / 1%
+          shares use OpenAlex's normalised citation percentile; all cover the selected years and work types. OpenAlex cannot
+          average FWCI, so the mean and median are estimated from the 1,000 highest-FWCI works in full plus a fixed random
+          sample of 1,000 of the rest, weighted by exact counts per FWCI band; the 95% interval is in brackets. The FWCI
+          distribution uses exact counts.
+          The "all time" totals, h-index and citations per year come from OpenAlex's institution record and cover every work type.
+        </p>
+      </div>
+    </section>
+
+    <section id="topics" class="compare-section">
+      <div id="topics-section">
+      <h2>Topics</h2>
+      <form id="topics-form" class="control-row topics-options">
+        <label>Level
+          <select name="level">
+            <option value="domain">domain</option>
+            <option value="field" selected>field</option>
+            <option value="subfield">subfield</option>
+            <option value="topic">topic</option>
+          </select>
+        </label>
+        <label>Compared with
+          <select name="baseline">
+            <option value="world">all of OpenAlex</option>
+            <option value="group">the selected institutions</option>
+          </select>
+        </label>
+        <label>Works
+          <select name="types">
+            <option value="scholarly">article, review, book, book-chapter</option>
+            <option value="all">all types (incl. datasets)</option>
+          </select>
+        </label>
+        <label><input type="checkbox" name="children" value="1"> include child institutions</label>
+        <button type="submit" class="btn">Update topics</button>
+      </form>
+      <p id="topics-status" class="status" role="status" hidden></p>
+      <div id="topics-body" hidden>
+        <p class="note">Each cell is the specialization index: the institution's share of works in that category divided by the
+          share in <span id="baseline-label">all of OpenAlex</span>. 1 is average, 2 means twice as concentrated, 0.5 half.
+          Hover a cell for shares and counts.</p>
+        <div class="si-legend" aria-hidden="true">
+          <span>less specialised</span>
+          <span class="si-scale"></span>
+          <span>more specialised</span>
+          <span class="si-ticks"><span>≤0.33</span><span>1</span><span>≥3</span></span>
+        </div>
+        <div class="table-scroll">
+          <table class="si-table" id="si-table"><thead></thead><tbody></tbody></table>
+        </div>
+        <p><button type="button" id="show-all" class="btn" hidden>Show all rows</button>
+           <a href="#" id="download-csv">Download CSV</a></p>
+        <h3>Share of works, top categories</h3>
+        <figure class="share-figure">
+          <div class="chart-box share-box"><canvas id="share-chart" role="img"
+            aria-label="Grouped bar chart of each institution's share of works in its top categories"></canvas></div>
+          <figcaption>Share of each institution's classified works (primary topic, full counting). The table above has every value.</figcaption>
+        </figure>
+      </div>
+      </div>
+    </section>
+
+    <section id="funding" class="compare-section">
+      <h2>EU funding <small id="funding-range"></small></h2>
+      <p id="funding-status" class="status" role="status" hidden></p>
+      <div id="funding-body" hidden>
+        <div class="card"><div class="table-scroll"><table id="funding-table" class="summary"></table></div></div>
+        <div class="charts">
+          <figure class="card"><div class="card-head"><span>EC contribution by project start year (€ million)</span></div><div class="card-body chart-box"><canvas id="chart-money" role="img" aria-label="Line chart of EC contribution by project start year"></canvas></div></figure>
+          <figure class="card"><div class="card-head"><span>Projects by start year</span></div><div class="card-body chart-box"><canvas id="chart-projects" role="img" aria-label="Line chart of projects by start year"></canvas></div></figure>
+          <figure class="card"><div class="card-head"><span>EC contribution by programme (€ million)</span></div><div class="card-body chart-box"><canvas id="chart-programme" role="img" aria-label="Bar chart of EC contribution by framework programme"></canvas></div></figure>
+          <figure class="card"><div class="card-head"><span>Share of EC contribution by type of action</span></div><div class="card-body chart-box"><canvas id="chart-action" role="img" aria-label="Stacked bars of the share of EC contribution by type of action"></canvas></div></figure>
+        </div>
+        <h3>Largest projects</h3>
+        <div id="top-projects"></div>
+        <p class="note" id="coverage-note"></p>
+        <p class="note">
+          FP7, Horizon 2020 and Horizon Europe projects and ERC grants from CORDIS, by project start year (CORDIS starts in 2007,
+          so earlier years are left out). Projects come from OpenAlex, which imports every such project from CORDIS with all
+          participants. The EC contribution of an institution is the project's EC funding times the institution's share of it,
+          as reported by CORDIS; associated partners and third parties often have no share.
+          OpenAlex links most participants to an institution by name. Where it does not (for example "STICHTING VU" for
+          Vrije Universiteit Amsterdam), a weekly build maps CORDIS participant codes (PIC) to OpenAlex institutions, from the
+          participations OpenAlex did link, from Wikidata and from a short list of manual corrections, and adds those
+          projects here. Child institutions are not included.
+        </p>
+      </div>
+    </section>
+
+    <section id="collab" class="compare-section">
+      <h2>Collaboration</h2>
+      <p id="collab-status" class="status" role="status" hidden></p>
+      <div id="collab-body" hidden>
+        <div class="card"><div class="table-scroll"><table id="collab-table" class="summary"></table></div></div>
+        <div class="charts charts-wide">
+          <figure class="card"><div class="card-head"><span>International co-authorship per year</span></div><div class="card-body chart-box"><canvas id="chart-intl" role="img" aria-label="Line chart of the share of internationally co-authored works per year"></canvas></div></figure>
+          <figure class="card" id="pairs-card"><div class="card-head"><span>Co-publications between the selected institutions</span></div>
+            <div class="table-scroll"><table id="pairs-table" class="summary pairs"></table></div>
+            <p class="note card-note">Works listing both institutions; the percentage is the share of the row institution's works.</p>
+          </figure>
+        </div>
+        <h3>Top partners</h3>
+        <div id="partners"></div>
+        <p class="note">Exact OpenAlex counts for the selected years; articles, reviews, books and book chapters only.
+          International co-authorship means authors from more than one country. Partner shares are the share of the
+          institution's works that also list the partner.</p>
+      </div>
+    </section>
+  </div>
+  </main>
+  <script src="vendor/chart.umd.min.js"></script>
+  <script type="module" src="js/compare.js"></script>
+</body>
+</html>
