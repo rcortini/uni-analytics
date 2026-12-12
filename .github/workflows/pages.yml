@@ -1,11 +1,15 @@
-# Test, then publish web/ to GitHub Pages on every push to main.
+# Test, build the CORDIS fill-in data, then publish web/ to GitHub Pages on
+# every push to main and once a week (CORDIS and OpenAlex keep changing).
 # One-time setup: Settings > Pages > Build and deployment > Source: GitHub Actions.
+# Optional secret OPENALEX_API_KEY gives the CORDIS build a larger OpenAlex budget.
 name: Deploy to GitHub Pages
 
 on:
   push:
     branches: [main]
   pull_request:
+  schedule:
+    - cron: "17 4 * * 1"
   workflow_dispatch:
 
 permissions:
@@ -25,9 +29,39 @@ jobs:
           node-version: 22
       - run: npm test
 
+  # PIC -> OpenAlex map and the participations OpenAlex left unlinked
+  # (tools/cordis/). The site still works without it, so a failure here
+  # does not stop the deploy.
+  cordis-fill:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Download CORDIS bulk data
+        run: bash tools/cordis/download.sh "$RUNNER_TEMP/cordis"
+      - name: Build fill-in files
+        env:
+          OPENALEX_API_KEY: ${{ secrets.OPENALEX_API_KEY }}
+        run: |
+          node tools/cordis/build-fill.mjs --cordis "$RUNNER_TEMP/cordis" --out cordis-fill --report cordis-report.md
+          cat cordis-report.md >> "$GITHUB_STEP_SUMMARY"
+          cat cordis-report.md
+      - uses: actions/upload-artifact@v4
+        with:
+          name: cordis-fill
+          path: |
+            cordis-fill
+            cordis-report.md
+          retention-days: 14
+
   deploy:
-    if: github.event_name != 'pull_request'
-    needs: test
+    # Deploys even when the CORDIS build failed (the funding page then uses
+    # OpenAlex alone); failed tests still stop it.
+    if: always() && needs.test.result == 'success' && github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    needs: [test, cordis-fill]
     runs-on: ubuntu-latest
     permissions:
       pages: write
@@ -37,6 +71,16 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        if: needs.cordis-fill.result == 'success'
+        with:
+          name: cordis-fill
+          path: ${{ runner.temp }}/cordis-artifact
+      - name: Add CORDIS fill-in data to the site
+        if: needs.cordis-fill.result == 'success'
+        run: |
+          mkdir -p web/data
+          cp -r "$RUNNER_TEMP/cordis-artifact/cordis-fill" web/data/cordis-fill
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

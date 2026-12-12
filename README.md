@@ -1,8 +1,9 @@
 # uni-analytics
 
 Public data on any university from [OpenAlex](https://openalex.org):
-publications and impact for one institution, side-by-side benchmarking, and
-topic profiles with a specialization index.
+publications and impact for one institution, side-by-side benchmarking,
+topic profiles with a specialization index, and EU research funding from
+[CORDIS](https://cordis.europa.eu).
 
 It is a static site. Everything runs in the visitor's browser, which calls the
 OpenAlex API directly, so it can be hosted on GitHub Pages with no server.
@@ -70,6 +71,44 @@ All state lives in the URL, so any view can be bookmarked or shared.
   with CSV download. Options `level`, `baseline`, `from`, `to`, `types=all`,
   `children=1`.
 
+- `funding.html?ids=I…,I…&from=2007&to=2027`: EU research funding for up to 6
+  institutions: FP7, Horizon 2020 and Horizon Europe projects and ERC grants,
+  EC contribution, coordinated projects, split by programme, type of action and
+  project start year, and the largest projects with links to CORDIS.
+
+### EU funding (CORDIS) and matching institutions
+
+OpenAlex imports CORDIS: every FP7, Horizon 2020 and Horizon Europe project
+(awards with `provenance:cordis`) and every ERC grant (`provenance:erc`), with
+all participants, their role and their share of the EC contribution. Most
+participants are linked to an OpenAlex institution, so `recipients.id:I…`
+finds an institution's projects straight from the browser.
+
+OpenAlex misses some institutions entirely because it does not recognise
+their CORDIS legal name (Vrije Universiteit Amsterdam is "STICHTING VU",
+Aalto is "AALTO KORKEAKOULUSAATIO SR"). The `cordis-fill` job in
+`.github/workflows/pages.yml` fills those gaps on every deploy and weekly:
+
+1. `tools/cordis/download.sh` fetches CORDIS's bulk project files.
+2. `tools/cordis/build-fill.mjs` lines up CORDIS participant rows (which carry
+   the PIC, the EU participant code) with OpenAlex's recipients of the same
+   project, and maps each PIC to an OpenAlex institution: first
+   `tools/cordis/overrides.json`, then the rows OpenAlex already linked (two
+   thirds majority), then Wikidata (P5785 EU participant ID -> P6782 ROR ->
+   OpenAlex).
+3. For each institution it writes the projects where it appears unlinked to
+   `data/cordis-fill/<id>.json` in the deployed site; the funding page adds
+   them. The job summary lists unresolved PICs with the most participations,
+   the candidates for `overrides.json`.
+
+The site works without these files (locally, or if the build fails), with
+OpenAlex's links only. To build them locally:
+
+```bash
+bash tools/cordis/download.sh .cordis
+node tools/cordis/build-fill.mjs --cordis .cordis --out web/data/cordis-fill --report cordis-report.md
+```
+
 ### Method notes
 
 - Full counting: a co-authored work counts fully for each institution.
@@ -106,9 +145,10 @@ Node's built-in test runner; no dependencies, no network.
 - `web/`: the site (published as is)
   - `*.html`: pages; `style.css`: OpenAlex-like look, light and dark
   - `js/openalex.js`: client (visitor's key, cache, pacing, retries, error hints)
-  - `js/publications-data.js`, `js/benchmark-data.js`, `js/topics-data.js`, `js/impact.js`: the analysis
+  - `js/publications-data.js`, `js/benchmark-data.js`, `js/topics-data.js`, `js/impact.js`, `js/funding-data.js`: the analysis
   - `js/publications.js`, `js/benchmark.js`, `js/topics.js`, `js/home.js`: page UI; `js/shell.js`: Settings dialog; `js/picker.js`: institution autocomplete
   - `vendor/`: Chart.js 4 and the Inter font, so no CDN is needed
 - `cli/topics.mjs`: command-line topic comparison
+- `tools/cordis/`: CORDIS fill-in build (download, PIC matching, overrides)
 - `tests/js/`: tests
-- `.github/workflows/pages.yml`: test and deploy
+- `.github/workflows/pages.yml`: test, CORDIS fill-in build, deploy (on push to main and weekly)
